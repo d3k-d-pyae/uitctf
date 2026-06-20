@@ -1,0 +1,51 @@
+export const runtime = "nodejs";
+
+import { NextResponse } from "next/server";
+import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
+import { s3, B2_BUCKET } from "@/lib/s3";
+import { connectMongo } from "@/lib/mongodb";
+import { Challenge } from "@/models/Challenge";
+
+export async function GET(
+  _req: Request,
+  ctx: { params: Promise<{ fileId: string[] }> }
+) {
+  try {
+    const { fileId } = await ctx.params;
+    if (!fileId || !fileId.length) {
+      return NextResponse.json({ error: "Missing fileId" }, { status: 400 });
+    }
+
+    const key = fileId.join("/");
+
+    let head;
+    try {
+      head = await s3.send(new HeadObjectCommand({ Bucket: B2_BUCKET, Key: key }));
+    } catch {
+      return NextResponse.json({ error: "File not found" }, { status: 404 });
+    }
+
+    await connectMongo();
+    const ch = await Challenge.findOne({ "files.fileId": key }, { "files.$": 1 });
+    const filename = ch?.files?.[0]?.filename || key.split("/").pop() || "file";
+    const contentType = head.ContentType || "application/octet-stream";
+    const contentLength = head.ContentLength;
+
+    const obj = await s3.send(new GetObjectCommand({ Bucket: B2_BUCKET, Key: key }));
+    const stream = obj.Body as ReadableStream | null;
+    if (!stream) {
+      return NextResponse.json({ error: "File not found" }, { status: 404 });
+    }
+
+    const headers = new Headers();
+    headers.set("Content-Type", contentType);
+    headers.set("Content-Disposition", `attachment; filename="${filename}"`);
+    if (typeof contentLength === "number") {
+      headers.set("Content-Length", String(contentLength));
+    }
+
+    return new Response(stream as any, { headers });
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || "Download failed" }, { status: 500 });
+  }
+}

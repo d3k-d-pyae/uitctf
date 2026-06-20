@@ -1,0 +1,149 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const cards = [
+  {
+    title: "Users",
+    desc: "Manage user accounts, roles, and access.",
+    href: "/admin/users",
+    icon: "👤",
+  },
+  {
+    title: "Teams",
+    desc: "View teams per event, ban/unban, rename, delete.",
+    href: "/admin/teams",
+    icon: "👥",
+  },
+  {
+    title: "Events",
+    desc: "Create, edit, delete events and set active event.",
+    href: "/admin/events",
+    icon: "📅",
+  },
+  {
+    title: "Challenges",
+    desc: "Create, edit, upload files, schedule challenges.",
+    href: "/admin/challenges",
+    icon: "🧩",
+  },
+];
+
+export default function AdminDashboardPage() {
+  const [paused, setPaused] = useState(false);
+  const [pausedLoading, setPausedLoading] = useState(false);
+  const [toggling, setToggling] = useState(false);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      setPausedLoading(true);
+      try {
+        const saved = localStorage.getItem("ADMIN_TOKEN");
+        if (!saved) { setPausedLoading(false); return; }
+        const res = await fetch("/api/admin/pause", {
+          headers: { "x-admin-token": saved },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || "Failed");
+        setPaused(data.paused === true);
+      } catch (e: any) {
+        setErr(e?.message || "Failed to get pause state");
+      }
+      setPausedLoading(false);
+    })();
+  }, []);
+
+  async function togglePause() {
+    const input = prompt("Enter admin token to confirm:");
+    if (!input || !input.trim()) return;
+    setErr("");
+    setToggling(true);
+    try {
+      const res = await fetch("/api/admin/pause", {
+        method: "POST",
+        headers: { "x-admin-token": input.trim(), "Content-Type": "application/json" },
+        body: JSON.stringify({ paused: !paused }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed");
+      setPaused(data.paused === true);
+    } catch (e: any) {
+      setErr(e?.message || "Toggle failed");
+    }
+    setToggling(false);
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="mb-10">
+        <h1 className="text-4xl font-extrabold tracking-tight">
+          <span className="text-white/80">Admin </span>
+          <span className="text-[#077c8a]">Dashboard</span>
+        </h1>
+        <p className="mt-2 text-white/55">
+          Quick access to manage Users, Teams, Events, and Challenges.
+        </p>
+      </div>
+
+      {err && (
+        <div className="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-3 text-sm text-red-300">
+          {err}
+        </div>
+      )}
+
+      <div className="mb-8">
+        <div className="flex items-center justify-between rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+          <div>
+            <div className="text-xl font-extrabold text-white">CTF Pause</div>
+            <div className="mt-1 text-sm text-white/55">
+              {pausedLoading
+                ? "Loading..."
+                : paused
+                ? "Challenges are hidden from players."
+                : "Challenges are visible to players."}
+            </div>
+          </div>
+          <button
+            onClick={togglePause}
+            disabled={toggling || pausedLoading}
+            className={`rounded-xl px-6 py-3 text-sm font-extrabold transition disabled:opacity-60 ${
+              paused
+                ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                : "bg-red-500 text-white hover:bg-red-600"
+            }`}
+          >
+            {toggling ? "..." : paused ? "Resume" : "Pause"}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {cards.map((c) => (
+          <Link
+            key={c.href}
+            href={c.href}
+            className="group rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition hover:bg-white/[0.06]"
+          >
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-black/40 text-2xl">
+                  {c.icon}
+                </div>
+                <div>
+                  <div className="text-xl font-extrabold text-white">{c.title}</div>
+                  <div className="mt-1 text-sm text-white/55">{c.desc}</div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm font-semibold text-white/70 group-hover:text-white">
+                Open →
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
