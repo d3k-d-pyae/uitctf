@@ -19,9 +19,9 @@ const CATS = [
   "Web Exploitation",
   "Reverse Engineering",
   "Pwn",
-  "OSINT",
-  "Misc",
-  "Steganography",
+  //"OSINT",
+  //"Misc",
+  //"Steganography",
 ];
 
 function difficulty(points: number) {

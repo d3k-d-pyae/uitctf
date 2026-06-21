@@ -15,7 +15,8 @@ export async function GET(
 
   const team = await Team.findById(teamId)
     .select("_id name leaderId members")
-    .populate("members", "username");
+    .populate("members", "username")
+    .lean();
   if (!team) return NextResponse.json({ error: "Team not found" }, { status: 404 });
 
   const now = new Date();

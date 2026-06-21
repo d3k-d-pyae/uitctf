@@ -13,10 +13,11 @@ export async function GET(req: Request) {
   if (denied) return denied;
 
   await connectMongo();
-  const users = await User.find()
+  const users = await User.find({ role: { $ne: "admin" } })
     .select("_id username email createdAt updatedAt")
     .sort({ createdAt: -1 })
-    .limit(200);
+    .limit(200)
+    .lean();
 
   return NextResponse.json({ users });
 }

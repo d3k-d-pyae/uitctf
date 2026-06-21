@@ -39,7 +39,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const activeEvent = await Event.findOne({
     startsAt: { $lte: now },
     endsAt: { $gte: now },
-  }).select("_id");
+  }).select("_id").lean();
 
   if (!activeEvent) {
     return NextResponse.json({ error: "No active event right now." }, { status: 409 });
@@ -49,7 +49,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const team = await Team.findOne({
     eventId: activeEvent._id,
     members: new mongoose.Types.ObjectId(session.id),
-  }).select("_id");
+  }).select("_id").lean();
 
   if (!team) {
     return NextResponse.json({ error: "Create or join a team first." }, { status: 403 });
@@ -59,7 +59,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const ch = await Challenge.findOne({
     _id: new mongoose.Types.ObjectId(id),
     eventId: activeEvent._id,
-  }).select("_id points flagHash startsAt endsAt eventId");
+  }).select("_id points flagHash startsAt endsAt eventId").lean();
 
   if (!ch) {
     return NextResponse.json({ error: "Challenge not found." }, { status: 404 });
@@ -70,20 +70,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: "Challenge not active." }, { status: 403 });
   }
 
+  // ✅ check flag against stored hash (always do this)
+  const flagCorrect = await bcrypt.compare(flag, String(ch.flagHash));
+
   // ✅ TEAM already solved?
   const already = await Solve.findOne({
     teamId: team._id,
     challengeId: ch._id,
     eventId: ch.eventId,
-  }).select("_id");
+  }).select("_id").lean();
 
   if (already) {
-    return NextResponse.json({ ok: true, alreadySolved: true });
+    return NextResponse.json({ ok: true, alreadySolved: true, flagCorrect });
   }
 
-  // ✅ compare submitted flag with stored hash
-  const ok = await bcrypt.compare(flag, String(ch.flagHash));
-  if (!ok) {
+  if (!flagCorrect) {
     return NextResponse.json({ error: "Incorrect flag." }, { status: 400 });
   }
 
@@ -97,9 +98,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       points: ch.points,
     });
   } catch (e: any) {
-    // race: two members submit at same time
     if (String(e?.code) === "11000") {
-      return NextResponse.json({ ok: true, alreadySolved: true });
+      return NextResponse.json({ ok: true, alreadySolved: true, flagCorrect: true });
     }
     return NextResponse.json({ error: "Failed to save solve." }, { status: 500 });
   }

@@ -13,7 +13,7 @@ export async function GET() {
   const activeEvent = await Event.findOne({
     startsAt: { $lte: now },
     endsAt: { $gte: now },
-  }).select("_id name startsAt endsAt");
+  }).select("_id name startsAt endsAt").lean();
 
   // ✅ No active event => no event teams should show
   if (!activeEvent) {
@@ -24,8 +24,9 @@ export async function GET() {
   }
 
   const teams = await Team.find({ eventId: activeEvent._id })
-    .sort({ createdAt: -1 })
-    .select("_id name members leaderId");
+    .sort({ name: 1 })
+    .select("_id name members leaderId")
+    .lean();
 
   return NextResponse.json({
     event: {

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { Solve } from "@/models/Solve";
 import { Event } from "@/models/Event";
+import { Team } from "@/models/Team";
 
 export async function GET() {
   await connectMongo();
@@ -16,7 +17,8 @@ export async function GET() {
     endsAt: { $gte: now },
   })
     .sort({ startsAt: -1 })
-    .select("_id name startsAt endsAt");
+    .select("_id name startsAt endsAt")
+    .lean();
 
   if (!activeEvent) {
     return NextResponse.json({
@@ -29,7 +31,7 @@ export async function GET() {
 
   const eventId = activeEvent._id;
 
-  // ---------------- INDIVIDUAL (event only) ----------------
+  // ---------------- INDIVIDUAL (event only, excludes admin accounts) ----------------
   const individualRaw = await Solve.aggregate([
     { $match: { eventId } },
     {
@@ -51,6 +53,7 @@ export async function GET() {
       },
     },
     { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
+    { $match: { $or: [{ "user.role": { $ne: "admin" } }, { user: null }] } },
     {
       $lookup: {
         from: "teams",
@@ -78,46 +81,49 @@ export async function GET() {
     solves: row.solves ?? 0,
   }));
 
-  // ---------------- TEAM (event only) ----------------
-  const teamRaw = await Solve.aggregate([
+  // ---------------- TEAM (event only, includes 0-point teams) ----------------
+  const allTeams = await Team.find({ eventId, deletedAt: null })
+    .select("_id name members")
+    .lean();
+
+  const solveAgg = await Solve.aggregate([
     { $match: { eventId } },
     {
       $group: {
         _id: "$teamId",
         points: { $sum: "$points" },
         solves: { $sum: 1 },
-      },
-    },
-    { $sort: { points: -1, solves: -1 } },
-    { $limit: 200 },
-    {
-      $lookup: {
-        from: "teams",
-        localField: "_id",
-        foreignField: "_id",
-        as: "team",
-      },
-    },
-    { $unwind: { path: "$team", preserveNullAndEmptyArrays: false } },
-    {
-      $project: {
-        teamId: "$team._id",
-        name: "$team.name",
-        members: { $size: { $ifNull: ["$team.members", []] } },
-        points: 1,
-        solves: 1,
+        lastSolveAt: { $max: "$createdAt" },
       },
     },
   ]);
 
-  const teams = teamRaw.map((row: any, idx: number) => ({
-    rank: idx + 1,
-    id: row.teamId?.toString() ?? "",
-    name: row.name ?? "Unknown",
-    members: row.members ?? 0,
-    points: row.points ?? 0,
-    solves: row.solves ?? 0,
-  }));
+  const pointsMap: Record<string, { points: number; solves: number; lastSolveAt: Date | null }> = {};
+  for (const row of solveAgg) {
+    pointsMap[String(row._id)] = { points: row.points, solves: row.solves, lastSolveAt: row.lastSolveAt ?? null };
+  }
+
+  const teams = allTeams
+    .map((t) => {
+      const stats = pointsMap[String(t._id)] || { points: 0, solves: 0, lastSolveAt: null };
+      return {
+        id: String(t._id),
+        name: t.name,
+        members: Array.isArray(t.members) ? t.members.length : 0,
+        points: stats.points,
+        solves: stats.solves,
+        lastSolveAt: stats.lastSolveAt,
+      };
+    })
+    .sort((a, b) => {
+      if (a.points !== b.points) return b.points - a.points;
+      const aTime = a.lastSolveAt ? new Date(a.lastSolveAt).getTime() : Infinity;
+      const bTime = b.lastSolveAt ? new Date(b.lastSolveAt).getTime() : Infinity;
+      if (aTime !== bTime) return aTime - bTime;
+      return a.name.localeCompare(b.name);
+    });
+
+  const ranked = teams.map((t, i) => ({ rank: i + 1, ...t }));
 
   return NextResponse.json({
     active: true,
@@ -128,6 +134,6 @@ export async function GET() {
       endsAt: activeEvent.endsAt,
     },
     individual,
-    teams,
+    teams: ranked,
   });
 }

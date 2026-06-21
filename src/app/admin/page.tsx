@@ -32,26 +32,29 @@ const cards = [
 
 export default function AdminDashboardPage() {
   const [paused, setPaused] = useState(false);
-  const [pausedLoading, setPausedLoading] = useState(false);
+  const [scoreboardHidden, setScoreboardHidden] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [err, setErr] = useState("");
 
   useEffect(() => {
     (async () => {
-      setPausedLoading(true);
+      setLoading(true);
       try {
         const saved = localStorage.getItem("ADMIN_TOKEN");
-        if (!saved) { setPausedLoading(false); return; }
-        const res = await fetch("/api/admin/pause", {
-          headers: { "x-admin-token": saved },
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || "Failed");
-        setPaused(data.paused === true);
+        if (!saved) { setLoading(false); return; }
+        const [pauseRes, sbRes] = await Promise.all([
+          fetch("/api/admin/pause", { headers: { "x-admin-token": saved } }),
+          fetch("/api/admin/scoreboard", { headers: { "x-admin-token": saved } }),
+        ]);
+        const pauseData = await pauseRes.json();
+        const sbData = await sbRes.json();
+        if (pauseRes.ok) setPaused(pauseData.paused === true);
+        if (sbRes.ok) setScoreboardHidden(sbData.hidden === true);
       } catch (e: any) {
-        setErr(e?.message || "Failed to get pause state");
+        setErr(e?.message || "Failed to get states");
       }
-      setPausedLoading(false);
+      setLoading(false);
     })();
   }, []);
 
@@ -69,6 +72,26 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Failed");
       setPaused(data.paused === true);
+    } catch (e: any) {
+      setErr(e?.message || "Toggle failed");
+    }
+    setToggling(false);
+  }
+
+  async function toggleScoreboard() {
+    const input = prompt("Enter admin token to confirm:");
+    if (!input || !input.trim()) return;
+    setErr("");
+    setToggling(true);
+    try {
+      const res = await fetch("/api/admin/scoreboard", {
+        method: "POST",
+        headers: { "x-admin-token": input.trim(), "Content-Type": "application/json" },
+        body: JSON.stringify({ hidden: !scoreboardHidden }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed");
+      setScoreboardHidden(data.hidden === true);
     } catch (e: any) {
       setErr(e?.message || "Toggle failed");
     }
@@ -98,7 +121,7 @@ export default function AdminDashboardPage() {
           <div>
             <div className="text-xl font-extrabold text-white">CTF Pause</div>
             <div className="mt-1 text-sm text-white/55">
-              {pausedLoading
+              {loading
                 ? "Loading..."
                 : paused
                 ? "Challenges are hidden from players."
@@ -107,7 +130,7 @@ export default function AdminDashboardPage() {
           </div>
           <button
             onClick={togglePause}
-            disabled={toggling || pausedLoading}
+            disabled={toggling || loading}
             className={`rounded-xl px-6 py-3 text-sm font-extrabold transition disabled:opacity-60 ${
               paused
                 ? "bg-emerald-500 text-white hover:bg-emerald-600"
@@ -115,6 +138,32 @@ export default function AdminDashboardPage() {
             }`}
           >
             {toggling ? "..." : paused ? "Resume" : "Pause"}
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <div className="flex items-center justify-between rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+          <div>
+            <div className="text-xl font-extrabold text-white">Scoreboard Visibility</div>
+            <div className="mt-1 text-sm text-white/55">
+              {loading
+                ? "Loading..."
+                : scoreboardHidden
+                ? "Scoreboard is hidden from players."
+                : "Scoreboard is visible to players."}
+            </div>
+          </div>
+          <button
+            onClick={toggleScoreboard}
+            disabled={toggling || loading}
+            className={`rounded-xl px-6 py-3 text-sm font-extrabold transition disabled:opacity-60 ${
+              scoreboardHidden
+                ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                : "bg-red-500 text-white hover:bg-red-600"
+            }`}
+          >
+            {toggling ? "..." : scoreboardHidden ? "Show" : "Hide"}
           </button>
         </div>
       </div>

@@ -21,7 +21,8 @@ export async function GET(req: Request) {
 
   const teams = await Team.find({ eventId, deletedAt: { $exists: false } })
     .sort({ createdAt: -1 })
-    .select("_id name members leaderId inviteToken banned banReason createdAt");
+    .select("_id name members leaderId inviteToken banned banReason createdAt")
+    .lean();
 
   // If you have User model and want leader usernames, you can populate:
   // const teams = await Team.find({ eventId }).populate("leaderId","username").lean()

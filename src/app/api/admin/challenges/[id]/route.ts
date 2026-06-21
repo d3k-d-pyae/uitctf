@@ -14,9 +14,9 @@ const CATEGORIES = new Set([
   "Forensics",
   "Pwn",
   "Reverse Engineering",
-  "OSINT",
-  "Misc",
-  "Steganography",
+  //"OSINT",
+  //"Misc",
+  //"Steganography",
 ]);
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {

@@ -15,6 +15,9 @@ export async function POST(req: Request) {
   if (!session?.id) {
     return NextResponse.json({ error: "Not logged in." }, { status: 401 });
   }
+  if (session.role === "admin") {
+    return NextResponse.json({ error: "Admin accounts cannot create or join teams." }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => ({}));
   const inviteToken = String(body.inviteToken ?? "").trim().toUpperCase();

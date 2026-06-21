@@ -8,6 +8,7 @@ export type SessionUser = {
   id: string;
   username: string;
   email: string;
+  role: "user" | "admin";
 };
 
 export function signSession(user: SessionUser) {

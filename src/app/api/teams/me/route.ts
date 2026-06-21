@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   const team = await Team.findOne({
     eventId: event._id,
     members: userId,
-  }).select("_id name inviteToken leaderId");
+  }).select("_id name inviteToken leaderId").lean();
 
   if (!team) {
     return NextResponse.json({

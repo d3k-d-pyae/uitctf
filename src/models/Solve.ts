@@ -21,7 +21,8 @@ const SolveSchema = new Schema<ISolve>(
   { timestamps: true }
 );
 
-// ✅ only ONE solve per TEAM per CHALLENGE per EVENT
 SolveSchema.index({ teamId: 1, challengeId: 1, eventId: 1 }, { unique: true });
+SolveSchema.index({ eventId: 1, teamId: 1 });
+SolveSchema.index({ eventId: 1, userId: 1 });
 
 export const Solve = models.Solve || model<ISolve>("Solve", SolveSchema);

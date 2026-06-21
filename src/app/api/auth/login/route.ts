@@ -16,7 +16,7 @@ export async function POST(req: Request) {
 
     await connectMongo();
 
-    const user = await User.findOne({ username }).select("_id username email password");
+    const user = await User.findOne({ username }).select("_id username email password role").lean();
     if (!user) return NextResponse.json(invalidMsg, { status: 401 });
 
     const ok = await bcrypt.compare(password, user.password);
@@ -26,6 +26,7 @@ export async function POST(req: Request) {
       id: user._id.toString(),
       username: user.username,
       email: user.email,
+      role: (user as any).role || "user",
     });
 
     const res = NextResponse.json(

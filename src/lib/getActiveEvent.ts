@@ -7,5 +7,6 @@ export async function getActiveEvent() {
     endsAt: { $gte: now },
   })
     .sort({ startsAt: -1 })
-    .select("_id name startsAt endsAt");
+    .select("_id name startsAt endsAt")
+    .lean();
 }

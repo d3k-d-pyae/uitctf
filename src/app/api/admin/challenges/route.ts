@@ -14,9 +14,9 @@ const CATEGORIES = new Set([
   "Forensics",
   "Pwn",
   "Reverse Engineering",
-  "OSINT",
-  "Misc",
-  "Steganography",
+  //"OSINT",
+  //"Misc",
+  //"Steganography",
 ]);
 
 /**
@@ -30,7 +30,8 @@ export async function GET(req: Request) {
 
   const list = await Challenge.find({})
     .sort({ createdAt: -1 })
-    .select("_id eventId title category points startsAt endsAt createdAt updatedAt files");
+    .select("_id eventId title category points startsAt endsAt createdAt updatedAt files")
+    .lean();
 
   return NextResponse.json({ challenges: list });
 }

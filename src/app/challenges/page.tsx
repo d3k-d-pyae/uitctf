@@ -56,9 +56,9 @@ const CATS = [
   "Web Exploitation",
   "Reverse Engineering",
   "Pwn",
-  "OSINT",
-  "Misc",
-  "Steganography",
+  //"OSINT",
+  //"Misc",
+  //"Steganography",
 ];
 
 function fmtKB(n?: number) {
@@ -83,6 +83,7 @@ export default function ChallengesPage() {
   const [flag, setFlag] = useState("");
   const [submitLoading, setSubmitLoading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [resultType, setResultType] = useState<"correct" | "incorrect" | "already" | null>(null);
 
   // --- Load challenges list
   useEffect(() => {
@@ -164,6 +165,7 @@ export default function ChallengesPage() {
     if (!detail?._id) return;
     setSubmitLoading(true);
     setMsg(null);
+    setResultType(null);
     try {
       const res = await fetch(`/api/challenges/${detail._id}/submit`, {
         method: "POST",
@@ -175,17 +177,22 @@ export default function ChallengesPage() {
 
       if (!res.ok) {
         setMsg(data?.error || "Incorrect flag.");
+        setResultType("incorrect");
+      } else if (data.alreadySolved) {
+        setMsg(data.flagCorrect ? "Already solved!" : "Incorrect flag.");
+        setResultType(data.flagCorrect ? "already" : "incorrect");
       } else {
         setMsg("Correct! Solved.");
+        setResultType("correct");
         setSolvedIds((prev) => new Set(prev).add(detail._id));
 
-        // also update list item (for immediate badge)
         setList((prev) =>
           prev.map((x) => (x._id === detail._id ? { ...x, solved: true } : x))
         );
       }
     } catch {
       setMsg("Submit failed. Try again.");
+      setResultType("incorrect");
     } finally {
       setSubmitLoading(false);
     }
@@ -367,24 +374,39 @@ export default function ChallengesPage() {
                       Submit Flag
                     </div>
 
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                    <form
+                      onSubmit={(e) => { e.preventDefault(); submitFlag(); }}
+                      className="flex flex-col gap-3 md:flex-row md:items-center"
+                    >
                       <input
                         value={flag}
-                        onChange={(e) => setFlag(e.target.value)}
+                        onChange={(e) => { setFlag(e.target.value); setResultType(null); }}
                         placeholder="UITCTF{...}"
-                        className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-white outline-none placeholder:text-white/30"
+                        className={`w-full rounded-xl border bg-black/40 px-4 py-3 text-white outline-none placeholder:text-white/30 transition-colors ${
+                          resultType === "correct" || resultType === "already"
+                            ? "border-emerald-500"
+                            : resultType === "incorrect"
+                            ? "border-red-500"
+                            : "border-white/10"
+                        }`}
                       />
                       <button
+                        type="submit"
                         disabled={submitLoading}
-                        onClick={submitFlag}
                         className="rounded-xl bg-[#077c8a] px-6 py-3 text-sm font-extrabold text-white hover:opacity-90 disabled:opacity-60"
                       >
                         {submitLoading ? "Submitting..." : "Submit"}
                       </button>
-                    </div>
+                    </form>
 
                     {msg && (
-                      <div className="mt-3 text-sm text-white/80">
+                      <div className={`mt-3 text-sm font-semibold ${
+                        resultType === "correct" || resultType === "already"
+                          ? "text-emerald-400"
+                          : resultType === "incorrect"
+                          ? "text-red-400"
+                          : "text-white/80"
+                      }`}>
                         {msg}
                       </div>
                     )}

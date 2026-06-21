@@ -29,6 +29,12 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
 
   const { id } = await ctx.params; // ✅ unwrap async params
 
+  await connectMongo();
+  const target = await User.findById(id).select("role");
+  if (target?.role === "admin") {
+    return NextResponse.json({ error: "Cannot modify the admin account." }, { status: 403 });
+  }
+
   try {
     const body = await req.json();
     const username = String(body.username ?? "").trim();
@@ -43,8 +49,6 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     if (!isValidUitEmail(email)) {
       return NextResponse.json({ error: "Only @uit.edu.mm emails are allowed." }, { status: 400 });
     }
-
-    await connectMongo();
 
     const existing = await User.findOne({
       _id: { $ne: id },
@@ -75,8 +79,13 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
 
   const { id } = await ctx.params; // ✅ unwrap async params
 
+  await connectMongo();
+  const target = await User.findById(id).select("role");
+  if (target?.role === "admin") {
+    return NextResponse.json({ error: "Cannot delete the admin account." }, { status: 403 });
+  }
+
   try {
-    await connectMongo();
     const deleted = await User.findByIdAndDelete(id).select("_id");
     if (!deleted) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json({ ok: true });

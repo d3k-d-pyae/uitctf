@@ -40,7 +40,8 @@ const TeamSchema = new Schema<ITeam>(
   { timestamps: true }
 );
 
-// ✅ TS-safe hook: no "next" callback (prevents Record<string, any> typing bug)
+TeamSchema.index({ eventId: 1, members: 1 });
+
 TeamSchema.pre("validate", function () {
   const doc = this as any;
 

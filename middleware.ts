@@ -8,6 +8,7 @@ const PROTECTED = [
   "/scoreboard",
   "/notifications",
   "/profile",
+  "/admin",
 ];
 
 export function middleware(req: NextRequest) {
@@ -30,5 +31,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/event/:path*", "/challenges/:path*", "/teams/:path*", "/scoreboard/:path*", "/notifications/:path*", "/profile/:path*"],
+  matcher: ["/event/:path*", "/challenges/:path*", "/teams/:path*", "/scoreboard/:path*", "/notifications/:path*", "/profile/:path*", "/admin/:path*"],
 };

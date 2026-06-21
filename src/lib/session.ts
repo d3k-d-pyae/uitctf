@@ -4,6 +4,7 @@ export type Session = {
   id: string;
   username?: string;
   email?: string;
+  role?: "user" | "admin";
 };
 
 function parseCookies(cookieHeader: string | null) {
@@ -32,7 +33,7 @@ export async function getSession(req: Request): Promise<Session | null> {
     const id = String(payload?.id || "");
     if (!id) return null;
 
-    return { id, username: payload?.username, email: payload?.email };
+    return { id, username: payload?.username, email: payload?.email, role: payload?.role };
   } catch {
     return null;
   }

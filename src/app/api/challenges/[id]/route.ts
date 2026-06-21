@@ -34,7 +34,7 @@ export async function GET(
 
     const ch = await Challenge.findOne(query).select(
       "_id title category description points files startsAt endsAt eventId"
-    );
+    ).lean();
 
     if (!ch) {
       return NextResponse.json({ error: "Challenge not found." }, { status: 404 });

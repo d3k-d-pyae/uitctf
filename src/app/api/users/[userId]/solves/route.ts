@@ -18,7 +18,7 @@ export async function GET(
     return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
   }
 
-  const user = await User.findById(userId).select("username");
+  const user = await User.findById(userId).select("username").lean();
   if (!user) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
@@ -27,7 +27,7 @@ export async function GET(
   const activeEvent = await Event.findOne({
     startsAt: { $lte: now },
     endsAt: { $gte: now },
-  }).select("_id name");
+  }).select("_id name").lean();
 
   if (!activeEvent) {
     return NextResponse.json({
@@ -41,7 +41,8 @@ export async function GET(
     eventId: activeEvent._id,
   })
     .sort({ createdAt: -1 })
-    .populate("challengeId", "title points category");
+    .populate("challengeId", "title points category")
+    .lean();
 
   return NextResponse.json({
     user: { id: user._id.toString(), username: user.username },

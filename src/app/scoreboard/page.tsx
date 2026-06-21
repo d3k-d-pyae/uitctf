@@ -27,21 +27,39 @@ export default function ScoreboardPage() {
 
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  const [hidden, setHidden] = useState(false);
   const [data, setData] = useState<ScoreboardResp>({
     active: false,
     event: null,
     individual: [],
     teams: [],
   });
+  const [myTeamId, setMyTeamId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       setLoading(true);
       setErr("");
       try {
-        const res = await fetch("/api/scoreboard", { cache: "no-store" });
+        const statusRes = await fetch("/api/scoreboard/status", { cache: "no-store" });
+        const statusData = await statusRes.json().catch(() => ({}));
+        if (statusData.hidden) {
+          setHidden(true);
+          setLoading(false);
+          return;
+        }
+
+        const [res, meRes] = await Promise.all([
+          fetch("/api/scoreboard", { cache: "no-store" }),
+          fetch("/api/teams/me", { cache: "no-store" }),
+        ]);
         const j = (await res.json().catch(() => ({}))) as Partial<ScoreboardResp>;
         if (!res.ok) throw new Error((j as any)?.error || "Failed to load scoreboard");
+
+        const meData = await meRes.json().catch(() => ({}));
+        if (meData?.hasTeam && meData?.team?.id) {
+          setMyTeamId(meData.team.id);
+        }
 
         setData({
           active: Boolean(j.active),
@@ -58,6 +76,10 @@ export default function ScoreboardPage() {
   }, []);
 
   const rows = useMemo(() => data.teams, [data]);
+  const myTeam = useMemo(
+    () => (myTeamId ? rows.find((t) => t.id === myTeamId) ?? null : null),
+    [myTeamId, rows],
+  );
 
   if (guardLoading) return null;
 
@@ -76,90 +98,113 @@ export default function ScoreboardPage() {
           </p>
         </div>
 
-        {/* Toggle */}
-        <div className="mb-8 flex">
-          <div className="inline-flex rounded-full bg-white/5 p-1 ring-1 ring-white/10">
-            <span className="flex w-44 items-center justify-center gap-2 rounded-full bg-[#077c8a] px-4 py-2 text-sm font-bold text-white shadow-lg">
-              <FaUser className="text-white" />
-              Team
-            </span>
+        {hidden ? (
+          <div className="rounded-3xl border border-red-500/30 bg-red-500/10 p-8 text-center">
+            <div className="text-2xl font-extrabold text-red-400">Scoreboard Hidden</div>
+            <p className="mt-2 text-white/60">The scoreboard is temporarily hidden. Check back later.</p>
           </div>
-        </div>
+        ) : (
+          <>
 
-        {/* Card */}
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a]">
-          <div className="border-b border-white/5 bg-white/5 px-6 py-4">
-            <h2 className="text-lg font-medium text-white">Team Rankings</h2>
-          </div>
 
-          {loading ? (
-            <div className="px-6 py-10 text-white/60">Loading…</div>
-          ) : err ? (
-            <div className="px-6 py-10 text-red-400">{err}</div>
-          ) : !data.active ? (
-            <div className="px-6 py-10 text-white/60">No active event scoreboard yet.</div>
-          ) : rows.length === 0 ? (
-            <div className="px-6 py-10 text-white/60">No solves yet.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-white/5 text-xs uppercase tracking-wider text-white/40">
-                    <th className="px-6 py-4 font-medium">Rank</th>
-                    <th className="px-6 py-4 font-medium">Team Name</th>
-                    <th className="px-6 py-4 font-medium">Members</th>
-                    <th className="px-6 py-4 font-medium text-right">Points</th>
-                    <th className="px-6 py-4 font-medium text-right">Solves</th>
-                  </tr>
-                </thead>
+            {/* Your Team Banner */}
+            {myTeam && (
+              <div className="mb-6 rounded-xl border border-[#077c8a]/40 bg-[#077c8a]/10 px-6 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium text-white/60">Your Team</span>
+                  <span className="text-2xl font-bold text-[#077c8a]">#{myTeam.rank}</span>
+                  <span className="text-lg font-semibold text-white">{myTeam.name}</span>
+                  <span className="ml-auto text-right">
+                    <span className="text-lg font-bold text-[#077c8a]">{myTeam.points}</span>
+                    <span className="ml-1 text-sm text-white/60">pts</span>
+                    <span className="ml-3 text-sm text-white/40">
+                      {myTeam.solves} solve{myTeam.solves !== 1 ? "s" : ""}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            )}
 
-                <tbody className="divide-y divide-white/5 text-sm">
-                  {rows.map((item: any) => (
-                    <tr
-                      key={`team-${item.rank}-${item.name}`}
-                      className="group transition-colors hover:bg-white/[0.02]"
-                    >
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          {item.rank === 1 && <FaTrophy className="text-yellow-500 text-lg" />}
-                          {item.rank === 2 && <FaMedal className="text-gray-300 text-lg" />}
-                          {item.rank === 3 && <FaMedal className="text-amber-600 text-lg" />}
-                          <span
-                            className={`font-mono font-bold ${
-                              item.rank <= 3 ? "text-white" : "text-white/60"
-                            }`}
-                          >
-                            {item.rank}
-                          </span>
-                        </div>
-                      </td>
+            {/* Card */}
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a]">
+              <div className="border-b border-white/5 bg-white/5 px-6 py-4">
+                <h2 className="text-lg font-medium text-white">Team Rankings</h2>
+              </div>
 
-                      <td className="px-6 py-4 font-medium text-white">
-                        <Link href={`/teams/${item.id}?from=scoreboard`} className="hover:text-[#077c8a] transition-colors">
-                          {item.name}
-                        </Link>
-                      </td>
+              {loading ? (
+                <div className="px-6 py-10 text-white/60">Loading…</div>
+              ) : err ? (
+                <div className="px-6 py-10 text-red-400">{err}</div>
+              ) : !data.active ? (
+                <div className="px-6 py-10 text-white/60">No active event scoreboard yet.</div>
+              ) : rows.length === 0 ? (
+                <div className="px-6 py-10 text-white/60">No solves yet.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-white/5 text-xs uppercase tracking-wider text-white/40">
+                        <th className="px-6 py-4 font-medium">Rank</th>
+                        <th className="px-6 py-4 font-medium">Team Name</th>
+                        <th className="px-6 py-4 font-medium">Members</th>
+                        <th className="px-6 py-4 font-medium text-right">Points</th>
+                        <th className="px-6 py-4 font-medium text-right">Solves</th>
+                      </tr>
+                    </thead>
 
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 text-white/60">
-                          <FaUser className="text-xs" />
-                          {item.members ?? 0}
-                        </div>
-                      </td>
+                    <tbody className="divide-y divide-white/5 text-sm">
+                      {rows.map((item: any) => (
+                        <tr
+                          key={`team-${item.rank}-${item.name}`}
+                          className={`group transition-colors hover:bg-white/[0.02] ${
+                            item.id === myTeamId
+                              ? "bg-[#077c8a]/10 outline outline-1 outline-[#077c8a]/40"
+                              : ""
+                          }`}
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              {item.rank === 1 && <FaTrophy className="text-yellow-500 text-lg" />}
+                              {item.rank === 2 && <FaMedal className="text-gray-300 text-lg" />}
+                              {item.rank === 3 && <FaMedal className="text-amber-600 text-lg" />}
+                              <span
+                                className={`font-mono font-bold ${
+                                  item.rank <= 3 ? "text-white" : "text-white/60"
+                                }`}
+                              >
+                                {item.rank}
+                              </span>
+                            </div>
+                          </td>
 
-                      <td className="px-6 py-4 text-right font-mono font-bold text-[#077c8a]">
-                        {item.points ?? 0}
-                      </td>
-                      <td className="px-6 py-4 text-right font-mono text-white/60">
-                        {item.solves ?? 0}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                          <td className="px-6 py-4 font-medium text-white">
+                            <Link href={`/teams/${item.id}?from=scoreboard`} className="hover:text-[#077c8a] transition-colors">
+                              {item.name}
+                            </Link>
+                          </td>
+
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2 text-white/60">
+                              <FaUser className="text-xs" />
+                              {item.members ?? 0}
+                            </div>
+                          </td>
+
+                          <td className="px-6 py-4 text-right font-mono font-bold text-[#077c8a]">
+                            {item.points ?? 0}
+                          </td>
+                          <td className="px-6 py-4 text-right font-mono text-white/60">
+                            {item.solves ?? 0}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
     </main>
   );

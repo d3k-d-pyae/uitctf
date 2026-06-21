@@ -32,7 +32,7 @@ export async function GET() {
   const activeEvent = await Event.findOne({
     startsAt: { $lte: now },
     endsAt: { $gte: now },
-  }).select("_id name startsAt endsAt");
+  }).select("_id name startsAt endsAt").lean();
 
   if (!activeEvent) {
     return NextResponse.json({
@@ -46,7 +46,7 @@ export async function GET() {
   const team = await Team.findOne({
     eventId: activeEvent._id,
     members: new mongoose.Types.ObjectId(session.id),
-  }).select("_id name");
+  }).select("_id name").lean();
 
   if (!team) {
     // user logged in but no team for active event
@@ -70,13 +70,14 @@ export async function GET() {
     endsAt: { $gte: now },
   })
     .sort({ points: 1, createdAt: 1 })
-    .select("_id title points category startsAt endsAt");
+    .select("_id title points category startsAt endsAt")
+    .lean();
 
   // ✅ solvedIds for TEAM (one solve means solved for all members)
   const solves = await Solve.find({
     eventId: activeEvent._id,
     teamId: team._id,
-  }).select("challengeId");
+  }).select("challengeId").lean();
 
   const solvedIds = solves.map((s) => s.challengeId.toString());
 
