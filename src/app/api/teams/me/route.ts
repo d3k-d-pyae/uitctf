@@ -7,6 +7,7 @@ import { connectMongo } from "@/lib/mongodb";
 import { getSession } from "@/lib/session";
 import { getActiveOrNextEvent } from "@/lib/eventContext";
 import { Team } from "@/models/Team";
+import { User } from "@/models/User";
 
 export async function GET(req: Request) {
   await connectMongo();
@@ -14,6 +15,10 @@ export async function GET(req: Request) {
   const session = await getSession(req);
   if (!session?.id) {
     return NextResponse.json({ hasTeam: false }, { status: 401 });
+  }
+
+  if (session.role === "admin") {
+    return NextResponse.json({ hasTeam: false, isAdmin: true });
   }
 
   const { event, mode } = await getActiveOrNextEvent();

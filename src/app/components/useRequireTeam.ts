@@ -17,6 +17,11 @@ export function useRequireTeam() {
 
         const data = await res.json().catch(() => ({}));
 
+        if (data?.isAdmin) {
+          setLoading(false);
+          return;
+        }
+
         if (!data?.hasTeam) {
           window.location.href = "/team";
           return;

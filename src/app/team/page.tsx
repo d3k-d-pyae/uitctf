@@ -7,6 +7,7 @@ type Me = {
     id: string;
     username: string;
     email: string;
+    role?: string;
     teamId?: string;
     teamName?: string;
   };
@@ -17,6 +18,7 @@ export default function TeamSetupPage() {
 
   const [me, setMe] = useState<Me["user"]>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // create
   const [teamName, setTeamName] = useState("");
@@ -37,6 +39,12 @@ export default function TeamSetupPage() {
 
       if (!data.user) {
         window.location.href = "/login";
+        return;
+      }
+
+      if (data.user.role === "admin") {
+        setIsAdmin(true);
+        setLoading(false);
         return;
       }
 
@@ -107,6 +115,24 @@ export default function TeamSetupPage() {
   }
 
   if (loading) return null;
+
+  if (isAdmin) {
+    return (
+      <main className="min-h-screen bg-black text-white">
+        <section className="mx-auto max-w-2xl px-6 py-14">
+          <div className="rounded-3xl border border-yellow-500/30 bg-yellow-500/10 p-8 text-center">
+            <div className="text-2xl font-extrabold text-yellow-400">Admin Account</div>
+            <p className="mt-3 text-white/70">
+              Admin accounts cannot create or join teams.
+            </p>
+            <p className="mt-1 text-sm text-white/50">
+              Go to the <a href="/admin" className="text-[#077c8a] underline">admin panel</a> to manage the platform.
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-black text-white">
