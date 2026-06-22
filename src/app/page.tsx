@@ -2,12 +2,16 @@ import Navbar from "./components/Navbar";
 import Features from "./components/Features";
 import Footer from "./components/Footer";
 import ShieldLogo from "./components/ShieldLogo";
+import WelcomeConsole from "./components/WelcomeConsole";
 
 
 export default function HomePage() {
   return (
     <main className="min-h-screen bg-black text-white">
       <Navbar />
+      <WelcomeConsole />
+
+      {/* flag part 1: UITCTF{th1s_1s_ */}
 
       {/* Hero */}
       <section className="relative">

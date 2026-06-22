@@ -14,6 +14,17 @@ const PROTECTED = [
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // welcome hints on landing page
+  if (pathname === "/") {
+    const res = NextResponse.next();
+    res.cookies.set("hint", "part 3: _w3lc0m3_70_", {
+      path: "/",
+      sameSite: "lax",
+    });
+    res.headers.set("X-Final", "c7f}");
+    return res;
+  }
+
   const isProtected = PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"));
   if (!isProtected) return NextResponse.next();
 
@@ -31,5 +42,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/event/:path*", "/challenges/:path*", "/teams/:path*", "/scoreboard/:path*", "/notifications/:path*", "/profile/:path*", "/admin/:path*"],
+  matcher: ["/", "/event/:path*", "/challenges/:path*", "/teams/:path*", "/scoreboard/:path*", "/notifications/:path*", "/profile/:path*", "/admin/:path*"],
 };
