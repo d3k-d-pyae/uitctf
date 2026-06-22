@@ -11,7 +11,7 @@ export default function HomePage() {
       <Navbar />
       <WelcomeConsole />
 
-      {/* flag part 1: UITCTF{th1s_1s_ */}
+      <div dangerouslySetInnerHTML={{ __html: '<!-- flag part 1: UITCTF{th1s_1s_ -->' }} />
 
       {/* Hero */}
       <section className="relative">
