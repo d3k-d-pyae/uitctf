@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 
   const list = await Challenge.find({})
     .sort({ createdAt: -1 })
-    .select("_id eventId title category points startsAt endsAt createdAt updatedAt files")
+    .select("_id eventId title category points startsAt endsAt createdAt updatedAt files author")
     .lean();
 
   return NextResponse.json({ challenges: list });
@@ -53,6 +53,7 @@ export async function POST(req: Request) {
   const description = String(body.description ?? "");
   const points = Number(body.points ?? 0);
   const flag = String(body.flag ?? "").trim();
+  const author = String(body.author ?? "").trim();
 
   // datetime-local strings -> Date
   const startsAt = new Date(String(body.startsAt));
@@ -120,12 +121,13 @@ export async function POST(req: Request) {
   const flagHash = await bcrypt.hash(flag, 10);
 
   const created = await Challenge.create({
-    eventId: eventDoc._id, // ✅ IMPORTANT
+    eventId: eventDoc._id,
     title,
     category,
     description,
     points,
     flagHash,
+    author,
     startsAt,
     endsAt,
     files: [],
@@ -139,6 +141,7 @@ export async function POST(req: Request) {
       title: created.title,
       category: created.category,
       points: created.points,
+      author: created.author,
       startsAt: created.startsAt,
       endsAt: created.endsAt,
     },

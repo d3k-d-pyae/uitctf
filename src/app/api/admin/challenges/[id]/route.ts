@@ -44,6 +44,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       category: ch.category,
       description: ch.description ?? "",
       points: ch.points,
+      author: ch.author,
       startsAt: ch.startsAt,
       endsAt: ch.endsAt,
       files: ch.files ?? [],
@@ -68,6 +69,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   const category = String(body.category ?? "").trim();
   const description = String(body.description ?? "");
   const points = Number(body.points ?? 0);
+  const author = String(body.author ?? "").trim();
 
   // flag optional (empty => do not change)
   const newFlag = String(body.flag ?? "").trim();
@@ -118,6 +120,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
     category,
     description,
     points,
+    author,
     startsAt,
     endsAt,
   };
@@ -127,7 +130,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   }
 
   const updated = await Challenge.findByIdAndUpdate(id, patch, { new: true }).select(
-    "_id eventId title category description points startsAt endsAt files updatedAt"
+    "_id eventId title category description points startsAt endsAt files updatedAt author"
   );
 
   if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -140,8 +143,9 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
       title: updated.title,
       category: updated.category,
       description: updated.description ?? "",
-      points: updated.points,
-      startsAt: updated.startsAt,
+        points: updated.points,
+        author: updated.author,
+        startsAt: updated.startsAt,
       endsAt: updated.endsAt,
       files: updated.files ?? [],
       updatedAt: updated.updatedAt,

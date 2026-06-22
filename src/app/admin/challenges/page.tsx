@@ -11,6 +11,7 @@ type ChallengeRow = {
   category: string;
   description: string;
   points: number;
+  author?: string;
   startsAt: string;
   endsAt: string;
   files: FileRow[];
@@ -53,6 +54,7 @@ export default function AdminChallengesPage() {
   const [points, setPoints] = useState(100);
   const [description, setDescription] = useState("");
   const [flag, setFlag] = useState("");
+  const [author, setAuthor] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [createFiles, setCreateFiles] = useState<File[]>([]);
@@ -67,6 +69,7 @@ export default function AdminChallengesPage() {
   const [editStartsAt, setEditStartsAt] = useState("");
   const [editEndsAt, setEditEndsAt] = useState("");
   const [editFlag, setEditFlag] = useState(""); // optional
+  const [editAuthor, setEditAuthor] = useState("");
   const [editFilesPicked, setEditFilesPicked] = useState<File[]>([]);
 
   // ---------- helpers ----------
@@ -163,6 +166,7 @@ export default function AdminChallengesPage() {
       category,
       points,
       description,
+      author: author.trim(),
       flag: flag.trim(),
       startsAt,
       endsAt,
@@ -185,6 +189,7 @@ export default function AdminChallengesPage() {
     setTitle("");
     setDescription("");
     setFlag("");
+    setAuthor("");
     setCreateFiles([]);
     setMsg("Challenge created");
     await loadAll();
@@ -199,6 +204,7 @@ export default function AdminChallengesPage() {
     setEditStartsAt(ch.startsAt ? ch.startsAt.slice(0, 16) : "");
     setEditEndsAt(ch.endsAt ? ch.endsAt.slice(0, 16) : "");
     setEditFlag("");
+    setEditAuthor(ch.author || "");
     setEditFilesPicked([]);
   }
 
@@ -212,6 +218,7 @@ export default function AdminChallengesPage() {
       category: editCategory,
       points: editPoints,
       description: editDescription,
+      author: editAuthor.trim(),
       startsAt: editStartsAt,
       endsAt: editEndsAt,
     };
@@ -384,6 +391,16 @@ export default function AdminChallengesPage() {
               </div>
 
               <div>
+                <label className="text-sm text-white/70">Author (optional)</label>
+                <input
+                  value={author}
+                  onChange={(e) => setAuthor(e.target.value)}
+                  placeholder="Challenge author name"
+                  className="mt-2 w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-white outline-none"
+                />
+              </div>
+
+              <div>
                 <label className="text-sm text-white/70">Flag</label>
                 <div className="mt-2 flex gap-2">
                   <input
@@ -491,7 +508,7 @@ export default function AdminChallengesPage() {
                       <div className="min-w-0">
                         <div className="truncate text-lg font-semibold text-white/90">{ch.title}</div>
                         <div className="mt-1 text-sm text-white/55">
-                          {ch.category} • {ch.points} pts
+                          {ch.category} • {ch.points} pts{ch.author ? <> • <span className="text-[#077c8a]">{ch.author}</span></> : null}
                         </div>
                         <div className="mt-1 text-xs text-white/40">
                           Starts: {fmtLocal(ch.startsAt)} • Ends: {fmtLocal(ch.endsAt)}
@@ -592,6 +609,16 @@ export default function AdminChallengesPage() {
                     onChange={(e) => setEditPoints(Number(e.target.value))}
                     className="w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-white outline-none"
                     placeholder="Points"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm text-white/70">Author (optional)</label>
+                  <input
+                    value={editAuthor}
+                    onChange={(e) => setEditAuthor(e.target.value)}
+                    className="mt-2 w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-white outline-none"
+                    placeholder="Challenge author name"
                   />
                 </div>
 

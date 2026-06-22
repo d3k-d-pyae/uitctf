@@ -44,6 +44,7 @@ type ChallengeDetail = {
   title: string;
   category: string;
   points: number;
+  author?: string;
   description?: string;
   files?: ChallengeFile[];
   solved?: boolean;
@@ -315,6 +316,12 @@ export default function ChallengesPage() {
                     <>
                       {" "}
                       • <span className="text-[#077c8a]">{detail.points} pts</span>
+                    </>
+                  ) : null}
+                  {detail?.author ? (
+                    <>
+                      {" "}
+                      • <span className="text-white/50">by {detail.author}</span>
                     </>
                   ) : null}
                 </div>

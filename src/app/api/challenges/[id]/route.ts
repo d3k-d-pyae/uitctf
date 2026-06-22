@@ -33,7 +33,7 @@ export async function GET(
     if (activeEvent?._id) query.eventId = activeEvent._id;
 
     const ch = await Challenge.findOne(query).select(
-      "_id title category description points files startsAt endsAt eventId"
+      "_id title category description points files startsAt endsAt eventId author"
     ).lean();
 
     if (!ch) {
@@ -57,6 +57,7 @@ export async function GET(
         category: ch.category,
         description: ch.description,
         points: ch.points,
+        author: ch.author,
         startsAt: ch.startsAt,
         endsAt: ch.endsAt,
         eventId: ch.eventId?.toString?.() ?? null,

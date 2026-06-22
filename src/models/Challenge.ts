@@ -27,6 +27,8 @@ export type IChallenge = {
   points: number;
   flagHash: string;
 
+  author?: string;
+
   // ✅ schedule window
   startsAt: Date;
   endsAt: Date;
@@ -46,6 +48,8 @@ const ChallengeSchema = new Schema<IChallenge>(
     description: { type: String, default: "" },
     points: { type: Number, required: true },
     flagHash: { type: String, required: true },
+
+    author: { type: String, default: "" },
 
     startsAt: { type: Date, required: true, index: true },
     endsAt: { type: Date, required: true, index: true },
