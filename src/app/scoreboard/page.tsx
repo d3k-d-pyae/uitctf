@@ -41,25 +41,27 @@ export default function ScoreboardPage() {
       setLoading(true);
       setErr("");
       try {
-        const statusRes = await fetch("/api/scoreboard/status", { cache: "no-store" });
+        const [statusRes, meRes] = await Promise.all([
+          fetch("/api/scoreboard/status", { cache: "no-store" }),
+          fetch("/api/teams/me", { cache: "no-store" }),
+        ]);
         const statusData = await statusRes.json().catch(() => ({}));
-        if (statusData.hidden) {
+        const meData = await meRes.json().catch(() => ({}));
+        const isAdmin = meData?.isAdmin === true;
+
+        if (statusData.hidden && !isAdmin) {
           setHidden(true);
           setLoading(false);
           return;
         }
 
-        const [res, meRes] = await Promise.all([
-          fetch("/api/scoreboard", { cache: "no-store" }),
-          fetch("/api/teams/me", { cache: "no-store" }),
-        ]);
-        const j = (await res.json().catch(() => ({}))) as Partial<ScoreboardResp>;
-        if (!res.ok) throw new Error((j as any)?.error || "Failed to load scoreboard");
-
-        const meData = await meRes.json().catch(() => ({}));
         if (meData?.hasTeam && meData?.team?.id) {
           setMyTeamId(meData.team.id);
         }
+
+        const res = await fetch("/api/scoreboard", { cache: "no-store" });
+        const j = (await res.json().catch(() => ({}))) as Partial<ScoreboardResp>;
+        if (!res.ok) throw new Error((j as any)?.error || "Failed to load scoreboard");
 
         setData({
           active: Boolean(j.active),
