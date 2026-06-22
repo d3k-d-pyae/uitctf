@@ -163,6 +163,16 @@ export default function ChallengesPage() {
     });
   }, [list, activeCat, q]);
 
+  const grouped = useMemo(() => {
+    const map = new Map<string, ChallengeListItem[]>();
+    for (const c of filtered) {
+      const cat = c.category || "Other";
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat)!.push(c);
+    }
+    return Array.from(map.entries());
+  }, [filtered]);
+
   async function submitFlag() {
     if (!detail?._id) return;
     setSubmitLoading(true);
@@ -254,53 +264,66 @@ export default function ChallengesPage() {
           </div>
         </div>
 
-        {/* Grid */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((c) => {
-            const isSolved = solvedIds.has(c._id) || !!c.solved;
-            const diff =
-              c.points >= 300 ? "HARD" : c.points >= 200 ? "MEDIUM" : "EASY";
+        {/* Grouped by category */}
+        <div className="space-y-10">
+          {grouped.map(([cat, challenges]) => (
+            <div key={cat}>
+              <div className="mb-4 flex items-center gap-3">
+                <h2 className="text-xl font-bold text-white">{cat}</h2>
+                <span className="text-sm text-white/40">{challenges.length} challenge{challenges.length !== 1 ? "s" : ""}</span>
+              </div>
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {challenges.map((c) => {
+                  const isSolved = solvedIds.has(c._id) || !!c.solved;
+                  const diff =
+                    c.points >= 300 ? "HARD" : c.points >= 200 ? "MEDIUM" : "EASY";
 
-            return (
-              <button
-                key={c._id}
-                onClick={() => setOpenId(c._id)}
-                className={`group relative overflow-hidden rounded-3xl border bg-[#0a0a0a] p-6 text-left transition hover:bg-white/[0.03] ${
-                  isSolved ? "border-emerald-500/30" : "border-white/10"
-                }`}
-              >
-                <div className="mb-6 flex items-start justify-between">
-                  <span
-                    className={`rounded-lg px-3 py-1 text-xs font-bold tracking-wide ${
-                      diff === "HARD"
-                        ? "bg-red-500/15 text-red-400"
-                        : diff === "MEDIUM"
-                        ? "bg-yellow-500/15 text-yellow-300"
-                        : "bg-emerald-500/15 text-emerald-300"
-                    }`}
-                  >
-                    {diff}
-                  </span>
+                  return (
+                    <button
+                      key={c._id}
+                      onClick={() => setOpenId(c._id)}
+                      className={`group relative overflow-hidden rounded-3xl border bg-[#0a0a0a] p-6 text-left transition hover:bg-white/[0.03] ${
+                        isSolved ? "border-emerald-500/30" : "border-white/10"
+                      }`}
+                    >
+                      <div className="mb-6 flex items-start justify-between">
+                        <span
+                          className={`rounded-lg px-3 py-1 text-xs font-bold tracking-wide ${
+                            diff === "HARD"
+                              ? "bg-red-500/15 text-red-400"
+                              : diff === "MEDIUM"
+                              ? "bg-yellow-500/15 text-yellow-300"
+                              : "bg-emerald-500/15 text-emerald-300"
+                          }`}
+                        >
+                          {diff}
+                        </span>
 
-                  <div className="text-right">
-                    <div className="font-mono font-bold text-[#077c8a]">
-                      {c.points} pts
-                    </div>
-                    {isSolved && (
-                      <div className="mt-1 text-xs font-extrabold text-emerald-400">
-                        SOLVED
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-[#077c8a]">
+                            {c.points} pts
+                          </div>
+                          {isSolved && (
+                            <div className="mt-1 text-xs font-extrabold text-emerald-400">
+                              SOLVED
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </div>
 
-                <div className="text-2xl font-extrabold text-white">{c.title}</div>
-                <div className="mt-2 text-white/60">
-                  {c.category}{c.author ? <> by <span className="text-[#077c8a]">{c.author}</span></> : null}
-                </div>
-              </button>
-            );
-          })}
+                      <div className="text-2xl font-extrabold text-white">{c.title}</div>
+                      {c.author && (
+                        <div className="mt-2 text-sm text-[#077c8a]">by {c.author}</div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {grouped.length === 0 && (
+            <div className="text-center text-white/40">No challenges found.</div>
+          )}
         </div>
       </div>
 
