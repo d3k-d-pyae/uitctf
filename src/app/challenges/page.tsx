@@ -270,7 +270,6 @@ export default function ChallengesPage() {
             <div key={cat}>
               <div className="mb-4 flex items-center gap-3">
                 <h2 className="text-xl font-bold text-white">{cat}</h2>
-                <span className="text-sm text-white/40">{challenges.length} challenge{challenges.length !== 1 ? "s" : ""}</span>
               </div>
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {challenges.map((c) => {
