@@ -15,7 +15,7 @@ const CATEGORIES = new Set([
   "Pwn",
   "Reverse Engineering",
   //"OSINT",
-  //"Misc",
+  "Misc",
   //"Steganography",
 ]);
 
