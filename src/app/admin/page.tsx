@@ -42,10 +42,11 @@ export default function AdminDashboardPage() {
       setLoading(true);
       try {
         const saved = localStorage.getItem("ADMIN_TOKEN");
-        if (!saved) { setLoading(false); return; }
+        const headers: Record<string, string> = {};
+        if (saved) headers["x-admin-token"] = saved;
         const [pauseRes, sbRes] = await Promise.all([
-          fetch("/api/admin/pause", { headers: { "x-admin-token": saved } }),
-          fetch("/api/admin/scoreboard", { headers: { "x-admin-token": saved } }),
+          fetch("/api/admin/pause", { headers }),
+          fetch("/api/admin/scoreboard", { headers }),
         ]);
         const pauseData = await pauseRes.json();
         const sbData = await sbRes.json();
