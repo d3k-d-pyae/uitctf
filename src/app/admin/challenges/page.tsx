@@ -25,7 +25,7 @@ const CATEGORIES = [
   "Pwn",
   "Reverse Engineering",
   //"OSINT",
-  //"Misc",
+  "Misc",
   //"Steganography",
 ] as const;
 

@@ -57,7 +57,7 @@ const CATS = [
   "Reverse Engineering",
   "Pwn",
   //"OSINT",
-  //"Misc",
+  "Misc",
   //"Steganography",
 ];
 

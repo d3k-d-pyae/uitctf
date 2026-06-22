@@ -217,6 +217,7 @@ export default function AboutPage() {
                 <span className="rounded-full bg-white/5 px-4 py-2 text-sm text-white/80">Cryptography</span>
                 <span className="rounded-full bg-white/5 px-4 py-2 text-sm text-white/80">Reverse Engineering</span>
                 <span className="rounded-full bg-white/5 px-4 py-2 text-sm text-white/80">Forensics</span>
+                <span className="rounded-full bg-white/5 px-4 py-2 text-sm text-white/80">Misc</span>
                 <span className="rounded-full bg-white/5 px-4 py-2 text-sm text-white/80">OSINT</span>
                 <span className="rounded-full bg-white/5 px-4 py-2 text-sm text-white/80">Binary Exploitation</span>
               </div>
