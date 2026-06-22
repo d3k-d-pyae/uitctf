@@ -27,6 +27,7 @@ type ChallengeListItem = {
   title: string;
   category: string;
   points: number;
+  author?: string;
   startsAt?: string;
   endsAt?: string;
   solved?: boolean; // optional if your API provides it
@@ -294,7 +295,9 @@ export default function ChallengesPage() {
                 </div>
 
                 <div className="text-2xl font-extrabold text-white">{c.title}</div>
-                <div className="mt-2 text-white/60">{c.category}</div>
+                <div className="mt-2 text-white/60">
+                  {c.category}{c.author ? <> by <span className="text-[#077c8a]">{c.author}</span></> : null}
+                </div>
               </button>
             );
           })}

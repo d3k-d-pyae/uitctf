@@ -70,7 +70,7 @@ export async function GET() {
     endsAt: { $gte: now },
   })
     .sort({ points: 1, createdAt: 1 })
-    .select("_id title points category startsAt endsAt")
+    .select("_id title points category startsAt endsAt author")
     .lean();
 
   // ✅ solvedIds for TEAM (one solve means solved for all members)
@@ -94,6 +94,7 @@ export async function GET() {
       title: c.title,
       points: c.points,
       category: c.category,
+      author: c.author,
       startsAt: c.startsAt,
       endsAt: c.endsAt,
     })),
