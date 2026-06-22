@@ -48,6 +48,9 @@ export default function HomePage() {
             <p className="mx-auto mt-8 max-w-2xl text-base sm:text-lg text-white/70">
               Challenges on. Skills up. Scoreboard waiting...
             </p>
+            <p className="mt-4 text-xs text-white/30 select-all">
+              The flag isn't always on the page...
+            </p>
 
             <div className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <a
