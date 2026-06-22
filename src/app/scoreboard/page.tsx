@@ -37,9 +37,9 @@ export default function ScoreboardPage() {
   const [myTeamId, setMyTeamId] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      setLoading(true);
-      setErr("");
+    let active = true;
+
+    async function load() {
       try {
         const [statusRes, meRes] = await Promise.all([
           fetch("/api/scoreboard/status", { cache: "no-store" }),
@@ -50,8 +50,7 @@ export default function ScoreboardPage() {
         const isAdmin = meData?.isAdmin === true;
 
         if (statusData.hidden && !isAdmin) {
-          setHidden(true);
-          setLoading(false);
+          if (active) setHidden(true);
           return;
         }
 
@@ -63,18 +62,23 @@ export default function ScoreboardPage() {
         const j = (await res.json().catch(() => ({}))) as Partial<ScoreboardResp>;
         if (!res.ok) throw new Error((j as any)?.error || "Failed to load scoreboard");
 
-        setData({
-          active: Boolean(j.active),
-          event: (j.event as any) ?? null,
-          individual: Array.isArray(j.individual) ? j.individual : [],
-          teams: Array.isArray(j.teams) ? j.teams : [],
-        });
+        if (active) {
+          setData({
+            active: Boolean(j.active),
+            event: (j.event as any) ?? null,
+            individual: Array.isArray(j.individual) ? j.individual : [],
+            teams: Array.isArray(j.teams) ? j.teams : [],
+          });
+          setLoading(false);
+        }
       } catch (e: any) {
-        setErr(e?.message || "Failed to load scoreboard");
-      } finally {
-        setLoading(false);
+        if (active) setErr(e?.message || "Failed to load scoreboard");
       }
-    })();
+    }
+
+    load();
+    const interval = setInterval(load, 10000);
+    return () => { active = false; clearInterval(interval); };
   }, []);
 
   const rows = useMemo(() => data.teams, [data]);

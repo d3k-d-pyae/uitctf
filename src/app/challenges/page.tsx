@@ -90,30 +90,34 @@ export default function ChallengesPage() {
   // --- Load challenges list
   useEffect(() => {
     if (loading) return;
-    (async () => {
+    let active = true;
+
+    async function load() {
       try {
         const res = await fetch("/api/challenges", { cache: "no-store" });
         const data = await res.json();
+        if (!active) return;
         setPaused(data.paused === true);
         if (data.paused) return;
 
         const challenges: ChallengeListItem[] = data.challenges || [];
-
         setList(challenges);
 
-        // If API includes solvedIds, prefer that
         if (Array.isArray(data.solvedIds)) {
           setSolvedIds(new Set(data.solvedIds));
         } else {
-          // otherwise infer from challenge.solved field if present
           const s = new Set<string>();
           for (const c of challenges) if (c.solved) s.add(c._id);
           setSolvedIds(s);
         }
       } catch {
-        setList([]);
+        if (active) setList([]);
       }
-    })();
+    }
+
+    load();
+    const interval = setInterval(load, 15000);
+    return () => { active = false; clearInterval(interval); };
   }, [loading]);
 
   // --- Open modal + fetch detail
