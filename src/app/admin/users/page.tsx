@@ -24,6 +24,12 @@ export default function AdminUsersPage() {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
+  // auto-load token from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("ADMIN_TOKEN") || "";
+    if (saved) setToken(saved);
+  }, []);
+
   // Create form
   const [cUsername, setCUsername] = useState("");
   const [cEmail, setCEmail] = useState("");

@@ -87,6 +87,26 @@ export default function AdminTeamsPage() {
     setTeams(data.teams || []);
   }
 
+  // auto-load token from localStorage and trigger initial load
+  useEffect(() => {
+    const saved = localStorage.getItem("ADMIN_TOKEN") || "";
+    if (saved) {
+      setToken(saved);
+      // trigger initial load directly (token state not yet updated)
+      (async () => {
+        try {
+          setErr("");
+          setMsg("");
+          await loadEvents(saved);
+          setLoaded(true);
+          setMsg("Loaded ✅");
+        } catch (e: any) {
+          setErr(e?.message || "Load failed");
+        }
+      })();
+    }
+  }, []);
+
   async function doLoad() {
     try {
       setErr("");
