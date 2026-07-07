@@ -1,5 +1,5 @@
 "use client";
-
+import { fmtMyanmarFull, toUtcIso, toMyanmarTime } from "../../components/myanmarTime";
 import { useEffect, useMemo, useState } from "react";
 
 type EventRow = { _id: string; name: string; startsAt: string; endsAt: string };
@@ -32,9 +32,14 @@ const CATEGORIES = [
 
 function fmtLocal(iso?: string) {
   if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString();
+  return fmtMyanmarFull(iso);
+}
+
+function toInputValue(iso?: string) {
+  if (!iso) return "";
+  const d = toMyanmarTime(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export default function AdminChallengesPage() {
@@ -168,8 +173,8 @@ export default function AdminChallengesPage() {
       description,
       author: author.trim(),
       flag: flag.trim(),
-      startsAt,
-      endsAt,
+      startsAt: toUtcIso(startsAt),
+      endsAt: toUtcIso(endsAt),
     };
 
     const created = await api("/api/admin/challenges", {
@@ -201,8 +206,8 @@ export default function AdminChallengesPage() {
     setEditCategory(ch.category as any);
     setEditPoints(ch.points);
     setEditDescription(ch.description || "");
-    setEditStartsAt(ch.startsAt ? ch.startsAt.slice(0, 16) : "");
-    setEditEndsAt(ch.endsAt ? ch.endsAt.slice(0, 16) : "");
+    setEditStartsAt(toInputValue(ch.startsAt));
+    setEditEndsAt(toInputValue(ch.endsAt));
     setEditFlag("");
     setEditAuthor(ch.author || "");
     setEditFilesPicked([]);
@@ -219,8 +224,8 @@ export default function AdminChallengesPage() {
       points: editPoints,
       description: editDescription,
       author: editAuthor.trim(),
-      startsAt: editStartsAt,
-      endsAt: editEndsAt,
+      startsAt: toUtcIso(editStartsAt),
+      endsAt: toUtcIso(editEndsAt),
     };
     if (editFlag.trim()) body.flag = editFlag.trim();
 

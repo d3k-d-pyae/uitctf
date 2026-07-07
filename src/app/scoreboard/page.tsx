@@ -136,9 +136,7 @@ export default function ScoreboardPage() {
         ) : (
           <>
             {/* Score Chart */}
-            {progression.teams.length > 0 && (
-              <ScoreboardChart teams={progression.teams} />
-            )}
+            <ScoreboardChart teams={progression.teams} />
 
             {/* Your Team Banner */}
             {myTeam && (

@@ -3,9 +3,17 @@ import bcrypt from "bcryptjs";
 import { connectMongo } from "@/lib/mongodb";
 import { User } from "@/models/User";
 import { signSession } from "@/lib/jwt";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export async function POST(req: Request) {
   try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+      || req.headers.get("x-real-ip")
+      || "unknown";
+    if (!checkRateLimit(ip, 3, 60_000)) {
+      return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+    }
+
     const body = await req.json();
     const username = String(body.username ?? "").trim();
     const password = String(body.password ?? "");

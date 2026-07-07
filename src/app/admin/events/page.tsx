@@ -1,5 +1,5 @@
 "use client";
-
+import { toMyanmarTime, fmtMyanmar, toUtcIso } from "../../components/myanmarTime";
 import { useEffect, useState } from "react";
 
 type EventRow = {
@@ -11,8 +11,7 @@ type EventRow = {
 
 function toLocalInputValue(d: any) {
   if (!d) return "";
-  const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return "";
+  const dt = toMyanmarTime(d);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(
     dt.getHours()
@@ -108,7 +107,7 @@ export default function AdminEventsPage() {
     try {
       await apiJson("/api/admin/events", token, {
         method: "POST",
-        body: JSON.stringify({ name, startsAt, endsAt }),
+        body: JSON.stringify({ name, startsAt: toUtcIso(startsAt), endsAt: toUtcIso(endsAt) }),
       });
       setMsg("Event created ✅");
       setName("");
@@ -134,7 +133,7 @@ export default function AdminEventsPage() {
     try {
       await apiJson(`/api/admin/events/${editId}`, token, {
         method: "PUT",
-        body: JSON.stringify({ name: eName, startsAt: eStartsAt, endsAt: eEndsAt }),
+        body: JSON.stringify({ name: eName, startsAt: toUtcIso(eStartsAt), endsAt: toUtcIso(eEndsAt) }),
       });
       setMsg("Event updated ✅");
       setEditOpen(false);
@@ -244,8 +243,8 @@ export default function AdminEventsPage() {
                     <div>
                       <div className="text-base font-bold">{ev.name}</div>
                       <div className="mt-2 text-xs text-white/55">
-                        Starts: {toLocalInputValue(ev.startsAt)} <br />
-                        Ends: {toLocalInputValue(ev.endsAt)}
+                        Starts: {fmtMyanmar(ev.startsAt)} <br />
+                        Ends: {fmtMyanmar(ev.endsAt)}
                       </div>
                       <div className="mt-2 text-[11px] text-white/35 break-all">{ev._id}</div>
                     </div>

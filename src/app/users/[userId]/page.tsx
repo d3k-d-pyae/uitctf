@@ -1,5 +1,5 @@
 "use client";
-
+import { fmtMyanmarFull } from "../../components/myanmarTime";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import EventNavbar from "../../components/EventNavbar";
@@ -80,7 +80,7 @@ export default function UserSolvesPage() {
                   {s.points}
                 </div>
                 <div className="text-right text-sm text-white/60">
-                  {new Date(s.solvedAt).toLocaleString()}
+                  {fmtMyanmarFull(s.solvedAt)}
                 </div>
               </div>
             ))}

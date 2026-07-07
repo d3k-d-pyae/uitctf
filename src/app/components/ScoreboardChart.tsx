@@ -1,8 +1,11 @@
 "use client";
 
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
+import { useMemo } from "react";
+
+const MMT_OFFSET = 6.5 * 60 * 60 * 1000;
 
 type DataPoint = { time: number; points: number };
 type TeamLine = { name: string; color: string; data: DataPoint[] };
@@ -11,26 +14,54 @@ type Props = {
   teams: TeamLine[];
 };
 
+function fmtMMT(ts: number) {
+  const d = new Date(ts + MMT_OFFSET);
+  return d;
+}
+
 function formatTime(ts: number) {
-  const d = new Date(ts);
+  const d = fmtMMT(ts);
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 }
 
 function formatDate(ts: number) {
-  const d = new Date(ts);
+  const d = fmtMMT(ts);
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
 }
 
-export default function ScoreboardChart({ teams }: Props) {
-  if (!teams || teams.length === 0) return null;
+function sortByDescendingScore(arr: TeamLine[]) {
+  return [...arr].sort((a, b) => {
+    const aScore = a.data[a.data.length - 1]?.points ?? 0;
+    const bScore = b.data[b.data.length - 1]?.points ?? 0;
+    if (aScore !== bScore) return bScore - aScore;
+    return a.name.localeCompare(b.name);
+  });
+}
 
-  const allTimes = [...new Set(teams.flatMap((t) => t.data.map((d) => d.time)))].sort(
+export default function ScoreboardChart({ teams }: Props) {
+  const sortedTeams = useMemo(() => {
+    const sorted = sortByDescendingScore(teams || []);
+    return sorted.filter((t) => (t.data[t.data.length - 1]?.points ?? 0) > 0);
+  }, [teams]);
+
+  if (!teams || teams.length === 0 || sortedTeams.length === 0) return (
+    <div className="mb-8 rounded-2xl border border-white/10 bg-[#0a0a0a] p-6">
+      <div className="mb-4">
+        <h2 className="text-lg font-bold text-white">Score Progression</h2>
+      </div>
+      <div className="flex h-[400px] items-center justify-center text-white/40">
+        No teams yet.
+      </div>
+    </div>
+  );
+
+  const allTimes = [...new Set(sortedTeams.flatMap((t) => t.data.map((d) => d.time)))].sort(
     (a, b) => a - b,
   );
 
   const chartData = allTimes.map((time) => {
     const point: Record<string, number> = { time };
-    for (const team of teams) {
+    for (const team of sortedTeams) {
       let score = 0;
       for (const dp of team.data) {
         if (dp.time <= time) score = dp.points;
@@ -41,7 +72,7 @@ export default function ScoreboardChart({ teams }: Props) {
     return point;
   });
 
-  const maxScore = Math.max(...teams.map((t) => t.data[t.data.length - 1]?.points ?? 0));
+  const maxScore = Math.max(...sortedTeams.map((t) => t.data[t.data.length - 1]?.points ?? 0));
 
   return (
     <div className="mb-8 rounded-2xl border border-white/10 bg-[#0a0a0a] p-6">
@@ -83,15 +114,13 @@ export default function ScoreboardChart({ teams }: Props) {
                 color: "#fff",
                 fontSize: 12,
               }}
-              labelFormatter={(ts) => new Date(Number(ts)).toUTCString()}
+              labelFormatter={(ts) => {
+                const d = fmtMMT(Number(ts));
+                return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} MMT`;
+              }}
               formatter={(value, name) => [value, name]}
             />
-            <Legend
-              wrapperStyle={{ fontSize: 12, color: "rgba(255,255,255,0.7)" }}
-              iconType="circle"
-              iconSize={8}
-            />
-            {teams.map((team) => (
+            {sortedTeams.map((team) => (
               <Line
                 key={team.name}
                 type="stepAfter"
@@ -105,6 +134,17 @@ export default function ScoreboardChart({ teams }: Props) {
             ))}
           </LineChart>
         </ResponsiveContainer>
+      </div>
+      <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs">
+        {sortedTeams.map((t, i) => (
+          <div key={t.name} className="flex items-center gap-1.5" style={{ color: t.color }}>
+            <span
+              className="inline-block rounded-full"
+              style={{ width: 8, height: 8, backgroundColor: t.color }}
+            />
+            <span>{t.name}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

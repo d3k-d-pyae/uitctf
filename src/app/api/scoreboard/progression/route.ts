@@ -15,6 +15,7 @@ export async function GET() {
   await connectMongo();
 
   const now = new Date();
+  const nowMs = now.getTime();
 
   const activeEvent = await Event.findOne({
     startsAt: { $lte: now },
@@ -29,6 +30,13 @@ export async function GET() {
   }
 
   const eventId = activeEvent._id;
+  const eventStartMs = new Date(activeEvent.startsAt).getTime();
+
+  // Get all teams
+  const allTeams = await Team.find({})
+    .select("name")
+    .sort({ name: 1 })
+    .lean();
 
   // Get all solves sorted by time
   const solves = await Solve.find({ eventId })
@@ -36,21 +44,7 @@ export async function GET() {
     .sort({ createdAt: 1 })
     .lean();
 
-  if (solves.length === 0) {
-    return NextResponse.json({ teams: [] });
-  }
-
-  // Get team names
-  const teamIds = [...new Set(solves.map((s) => String(s.teamId)))];
-  const teamDocs = await Team.find({ _id: { $in: teamIds } })
-    .select("name")
-    .lean();
-  const nameMap: Record<string, string> = {};
-  for (const t of teamDocs) {
-    nameMap[String(t._id)] = t.name;
-  }
-
-  // Build cumulative scores per team over time
+  // Build cumulative score per team
   const teamSolves: Record<string, { time: number; points: number }[]> = {};
   for (const solve of solves) {
     const tid = String(solve.teamId);
@@ -64,31 +58,40 @@ export async function GET() {
     });
   }
 
-  const nowMs = now.getTime();
-  // Use 10 minutes before the first solve as the chart start time
-  const firstSolveMs = new Date(solves[0].createdAt).getTime();
-  const chartStartMs = firstSolveMs - 10 * 60 * 1000;
+  // Chart start: 10 min before first solve, or event start if no solves
+  let chartStartMs = eventStartMs;
+  if (solves.length > 0) {
+    const firstSolveMs = new Date(solves[0].createdAt).getTime();
+    chartStartMs = firstSolveMs - 10 * 60 * 1000;
+    if (chartStartMs < eventStartMs) chartStartMs = eventStartMs;
+  }
 
-  // Rank teams by final score, take top 10
-  const teamFinalScores = Object.entries(teamSolves).map(([tid, pts]) => ({
-    tid,
-    total: pts[pts.length - 1].points,
-  }));
-  teamFinalScores.sort((a, b) => b.total - a.total);
-  const top10 = teamFinalScores.slice(0, 10);
-
-  const teams = top10.map((entry, i) => {
-    const data = teamSolves[entry.tid];
-    // Prepend start point at score 0 (10 min before first solve)
+  // Build team lines with final scores and lastSolveAt for tie-breaking
+  const teamLines = allTeams.map((t) => {
+    const tid = String(t._id);
+    const data = teamSolves[tid] || [];
+    const total = data.length > 0 ? data[data.length - 1].points : 0;
+    const lastSolveAt = data.length > 0 ? data[data.length - 1].time : null;
     const fullData = [{ time: chartStartMs, points: 0 }, ...data];
-    // Append current-time point at the team's current score
-    fullData.push({ time: nowMs, points: entry.total });
-    return {
-      name: nameMap[entry.tid] || "Unknown",
-      color: COLORS[i % COLORS.length],
-      data: fullData,
-    };
+    fullData.push({ time: nowMs, points: total });
+    return { tid, name: t.name, total, lastSolveAt, data: fullData };
   });
+
+  // Sort by score desc, then FCFS (earlier lastSolveAt wins), then name asc
+  teamLines.sort((a, b) => {
+    if (a.total !== b.total) return b.total - a.total;
+    const aTime = a.lastSolveAt ?? Infinity;
+    const bTime = b.lastSolveAt ?? Infinity;
+    if (aTime !== bTime) return aTime - bTime;
+    return a.name.localeCompare(b.name);
+  });
+  const top10 = teamLines.slice(0, 10);
+
+  const teams = top10.map((entry, i) => ({
+    name: entry.name,
+    color: COLORS[i % COLORS.length],
+    data: entry.data,
+  }));
 
   return NextResponse.json({
     startsAt: activeEvent.startsAt,

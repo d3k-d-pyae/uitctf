@@ -1,5 +1,5 @@
 "use client";
-
+import { fmtMyanmarFull } from "../../components/myanmarTime";
 import { useEffect, useMemo, useState } from "react";
 
 type UserRow = {
@@ -12,9 +12,7 @@ type UserRow = {
 
 function fmt(d?: string) {
   if (!d) return "-";
-  const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return d;
-  return dt.toLocaleString();
+  return fmtMyanmarFull(d);
 }
 
 export default function AdminUsersPage() {

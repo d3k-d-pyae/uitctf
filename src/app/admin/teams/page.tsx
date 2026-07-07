@@ -1,5 +1,5 @@
 "use client";
-
+import { fmtMyanmarFull } from "../../components/myanmarTime";
 import { useEffect, useMemo, useState } from "react";
 
 type EventItem = {
@@ -23,9 +23,7 @@ type TeamItem = {
 
 function fmt(dt?: string) {
   if (!dt) return "—";
-  const d = new Date(dt);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString();
+  return fmtMyanmarFull(dt);
 }
 
 export default function AdminTeamsPage() {
