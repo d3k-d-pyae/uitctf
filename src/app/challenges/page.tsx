@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import EventNavbar from "../components/EventNavbar";
 import { useRequireTeam } from "../components/useRequireTeam";
+import { playCorrectSound, playIncorrectSound } from "../components/playCorrectSound";
 
 function AutoLink({ text }: { text: string }) {
   const urlRegex = /(https?:\/\/[^\s<]+)/g;
@@ -194,12 +195,15 @@ export default function ChallengesPage() {
       if (!res.ok) {
         setMsg(data?.error || "Incorrect flag.");
         setResultType("incorrect");
+        playIncorrectSound();
       } else if (data.alreadySolved) {
         setMsg(data.flagCorrect ? "Already solved!" : "Incorrect flag.");
         setResultType(data.flagCorrect ? "already" : "incorrect");
+        if (!data.flagCorrect) playIncorrectSound();
       } else {
         setMsg("Correct! Solved.");
         setResultType("correct");
+        playCorrectSound();
         setSolvedIds((prev) => new Set(prev).add(detail._id));
 
         setList((prev) =>
@@ -209,6 +213,7 @@ export default function ChallengesPage() {
     } catch {
       setMsg("Submit failed. Try again.");
       setResultType("incorrect");
+      playIncorrectSound();
     } finally {
       setSubmitLoading(false);
     }

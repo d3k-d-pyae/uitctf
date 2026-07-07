@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import EventNavbar from "../components/EventNavbar";
 import { useRequireTeam } from "../components/useRequireTeam";
 import { FaTrophy, FaMedal, FaUser } from "react-icons/fa";
+
+const ScoreboardChart = dynamic(() => import("../components/ScoreboardChart"), { ssr: false });
 
 type TeamRow = {
   rank: number;
@@ -13,6 +16,14 @@ type TeamRow = {
   members: number;
   points: number;
   solves: number;
+};
+
+type DataPoint = { time: number; points: number };
+type TeamLine = { name: string; color: string; data: DataPoint[] };
+type ProgressionResp = {
+  startsAt: string;
+  endsAt: string;
+  teams: TeamLine[];
 };
 
 type ScoreboardResp = {
@@ -35,6 +46,11 @@ export default function ScoreboardPage() {
     teams: [],
   });
   const [myTeamId, setMyTeamId] = useState<string | null>(null);
+  const [progression, setProgression] = useState<ProgressionResp>({
+    startsAt: "",
+    endsAt: "",
+    teams: [],
+  });
 
   useEffect(() => {
     let active = true;
@@ -70,6 +86,14 @@ export default function ScoreboardPage() {
             teams: Array.isArray(j.teams) ? j.teams : [],
           });
           setLoading(false);
+
+          // Fetch score progression data for the chart
+          fetch("/api/scoreboard/progression", { cache: "no-store" })
+            .then((r) => r.json())
+            .then((p) => {
+              if (active) setProgression(p as ProgressionResp);
+            })
+            .catch(() => {});
         }
       } catch (e: any) {
         if (active) setErr(e?.message || "Failed to load scoreboard");
@@ -111,7 +135,10 @@ export default function ScoreboardPage() {
           </div>
         ) : (
           <>
-
+            {/* Score Chart */}
+            {progression.teams.length > 0 && (
+              <ScoreboardChart teams={progression.teams} />
+            )}
 
             {/* Your Team Banner */}
             {myTeam && (

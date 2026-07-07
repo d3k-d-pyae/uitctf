@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar";
+import { playCorrectSound, playIncorrectSound } from "../components/playCorrectSound";
 
 type PracticeChallenge = {
   _id: string;
@@ -81,13 +82,16 @@ export default function PracticePage() {
       if (!res.ok) throw new Error(data?.error || "Submit failed");
 
       if (data.correct) {
+        if (!data.alreadySolved) playCorrectSound();
         setMsg(data.alreadySolved ? "Already solved" : "Correct flag (Practice)");
         setItems((prev) => prev.map((x) => (x._id === open._id ? { ...x, solved: true } : x)));
       } else {
         setErr("Incorrect flag");
+        playIncorrectSound();
       }
     } catch (e: any) {
       setErr(e?.message || "Submit failed");
+      playIncorrectSound();
     } finally {
       setBusy(false);
     }
