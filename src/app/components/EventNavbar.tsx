@@ -11,6 +11,7 @@ type Me = {
         id: string;
         username: string;
         email: string;
+        role?: string;
         avatar?: string;
         teamId?: string;
         teamName?: string;
@@ -79,14 +80,16 @@ export default function EventNavbar() {
         <div className="flex items-center gap-3">
           {me ? (
             <>
-              <Link
-                href="/profile"
-                onClick={() => setOpen(false)}
-                className="hidden md:inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
-              >
-                <span className="text-[#077c8a]">👤</span>
-                <span className="max-w-[120px] truncate">{me.username}</span>
-              </Link>
+              {me.role !== "admin" && (
+                <Link
+                  href="/profile"
+                  onClick={() => setOpen(false)}
+                  className="hidden md:inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
+                >
+                  <span className="text-[#077c8a]">👤</span>
+                  <span className="max-w-[120px] truncate">{me.username}</span>
+                </Link>
+              )}
 
               <button
                 onClick={logout}
@@ -167,13 +170,15 @@ export default function EventNavbar() {
 
               {me ? (
                 <>
-                  <Link
-                    href="/profile"
-                    onClick={() => setOpen(false)}
-                    className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
-                  >
-                    Profile ({me.username})
-                  </Link>
+                  {me.role !== "admin" && (
+                    <Link
+                      href="/profile"
+                      onClick={() => setOpen(false)}
+                      className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
+                    >
+                      Profile ({me.username})
+                    </Link>
+                  )}
 
                   <button
                     onClick={logout}

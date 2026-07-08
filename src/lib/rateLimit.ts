@@ -2,6 +2,14 @@ const attempts = new Map<string, { count: number; resetAt: number }>();
 
 export function checkRateLimit(ip: string, maxAttempts = 3, windowMs = 60_000): boolean {
   const now = Date.now();
+
+  // lazy cleanup of stale entries
+  if (attempts.size > 1000) {
+    for (const [key, val] of attempts) {
+      if (now > val.resetAt) attempts.delete(key);
+    }
+  }
+
   const entry = attempts.get(ip);
 
   if (!entry || now > entry.resetAt) {
@@ -14,11 +22,3 @@ export function checkRateLimit(ip: string, maxAttempts = 3, windowMs = 60_000): 
   entry.count++;
   return true;
 }
-
-// cleanup stale entries every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, val] of attempts) {
-    if (now > val.resetAt) attempts.delete(key);
-  }
-}, 300_000);

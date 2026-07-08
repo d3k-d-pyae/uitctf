@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FaFlag } from "react-icons/fa";
 
-type Me = { user: { id: string; username: string; email: string } | null };
+type Me = { user: { id: string; username: string; email: string; role?: string } | null };
 
 export default function Navbar() {
   const [me, setMe] = useState<Me["user"]>(null);
@@ -52,13 +52,14 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           {me ? (
             <>
-              <Link
-                href="/profile"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
-              >
-                <span className="max-w-[140px] truncate">{me.username}</span>
-              </Link>
-
+              {me.role !== "admin" && (
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
+                >
+                  <span className="max-w-[140px] truncate">{me.username}</span>
+                </Link>
+              )}
               <button onClick={logout} className="text-sm font-semibold text-white/70 hover:text-white transition">
                 Logout
               </button>
