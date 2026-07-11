@@ -15,6 +15,9 @@ type MemberDetail = {
 type TeamDetail = {
   id: string;
   name: string;
+  points: number;
+  solves: number;
+  rank: number | null;
   members: MemberDetail[];
   ownerId?: string;
 };
@@ -50,10 +53,9 @@ export default function TeamDetailPage() {
       <section className="mx-auto max-w-5xl px-6 py-12">
         <div className="text-center">
           <h1 className="text-3xl font-bold">
-            <span className="text-white">Team </span>
-            <span className="text-[#077c8a]">Members</span>
+            <span className="text-white">Team Info</span>
           </h1>
-          <p className="mt-2 text-white/70">
+          <p className="mt-2 text-2xl font-bold text-[#077c8a]">
             {team ? team.name : "Loading team..."}
           </p>
         </div>
@@ -65,8 +67,26 @@ export default function TeamDetailPage() {
         )}
 
         {team && (
-          <div className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
-            <div className="border-b border-white/10 px-6 py-4 text-sm font-semibold tracking-wide text-white/55">
+          <>
+            <div className="mx-auto mt-10 grid max-w-3xl grid-cols-3 gap-4">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-5 text-center">
+                <div className="text-2xl font-bold text-[#077c8a]">
+                  {team.rank ? `#${team.rank}` : "—"}
+                </div>
+                <div className="mt-1 text-xs font-semibold tracking-wide text-white/55">RANK</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-5 text-center">
+                <div className="text-2xl font-bold text-white">{team.points}</div>
+                <div className="mt-1 text-xs font-semibold tracking-wide text-white/55">POINTS</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-5 text-center">
+                <div className="text-2xl font-bold text-white">{team.solves}</div>
+                <div className="mt-1 text-xs font-semibold tracking-wide text-white/55">SOLVES</div>
+              </div>
+            </div>
+
+            <div className="mx-auto mt-8 max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
+              <div className="border-b border-white/10 px-6 py-4 text-sm font-semibold tracking-wide text-white/55">
               <div className="grid grid-cols-3 items-center">
                 <span>MEMBERS ({team.members.length})</span>
                 <span className="text-center">ROLE</span>
@@ -111,6 +131,7 @@ export default function TeamDetailPage() {
               </div>
             ))}
           </div>
+          </>
         )}
       </section>
     </main>
