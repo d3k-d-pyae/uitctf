@@ -9,7 +9,6 @@ type TeamRow = {
   _id: string;
   name: string;
   memberCount: number;
-  rank: number;
 };
 
 export default function TeamsPage() {
@@ -29,7 +28,6 @@ export default function TeamsPage() {
           _id: String(t._id),
           name: String(t.name),
           memberCount: Number(t.membersCount ?? 0),
-          rank: Number(t.rank ?? 0),
         }))
         .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name));
 
@@ -70,18 +68,18 @@ export default function TeamsPage() {
         <div className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
           {/* header */}
           <div className="grid grid-cols-[auto_1fr_auto] border-b border-white/10 px-6 py-4 text-sm font-semibold tracking-wide text-white/55 gap-x-6">
-            <div className="w-10 text-left">RANK</div>
+            <div className="w-10 text-left">No.</div>
             <div>TEAM NAME</div>
             <div className="w-20 text-right">MEMBERS</div>
           </div>
 
           {/* rows */}
-          {teams.map((t) => (
+          {teams.map((t, i) => (
             <div
               key={t._id}
               className="grid grid-cols-[auto_1fr_auto] items-center px-6 py-6 transition hover:bg-white/[0.04] gap-x-6"
             >
-              <div className="w-10 text-left font-mono font-bold text-white/60">#{t.rank}</div>
+              <div className="w-10 text-left font-mono font-bold text-white/60">{i + 1}</div>
 
               <Link
                 href={`/teams/${t._id}`}
