@@ -8,6 +8,7 @@ import EventNavbar from "../../components/EventNavbar";
 type MemberDetail = {
   userId: string;
   username: string;
+  role: string;
   points: number;
 };
 
@@ -21,14 +22,8 @@ type TeamDetail = {
 export default function TeamDetailPage() {
   const params = useParams<{ teamId: string }>();
   const teamId = params?.teamId;
-  const [showPoints, setShowPoints] = useState(false);
-
   const [team, setTeam] = useState<TeamDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    setShowPoints(window.location.search.includes("from=scoreboard"));
-  }, []);
 
   async function load() {
     setErr(null);
@@ -72,81 +67,49 @@ export default function TeamDetailPage() {
         {team && (
           <div className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
             <div className="border-b border-white/10 px-6 py-4 text-sm font-semibold tracking-wide text-white/55">
-              {showPoints ? (
-                <div className="grid grid-cols-3 items-center">
-                  <span>MEMBERS ({team.members.length})</span>
-                  <span className="text-center">ROLE</span>
-                  <span className="text-right text-xs font-normal text-white/40">POINTS</span>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 items-center">
-                  <span>MEMBERS ({team.members.length})</span>
-                  <span className="text-right">ROLE</span>
-                </div>
-              )}
+              <div className="grid grid-cols-3 items-center">
+                <span>MEMBERS ({team.members.length})</span>
+                <span className="text-center">ROLE</span>
+                <span className="text-right text-xs font-normal text-white/40">POINTS</span>
+              </div>
             </div>
 
-            {team.members.map((m) =>
-              showPoints ? (
-                <div
-                  key={m.userId}
-                  className="grid grid-cols-3 items-center px-6 py-5 transition hover:bg-white/[0.04]"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-                      👤
-                    </span>
-                    <Link
-                      href={`/users/${m.userId}`}
-                      className="text-lg font-semibold text-white hover:text-[#077c8a] transition"
-                    >
-                      {m.username}
-                    </Link>
-                  </div>
-
-                  <div className="text-center">
-                    {team.ownerId && m.userId === team.ownerId ? (
-                      <span className="rounded-xl border border-[#077c8a]/30 bg-[#077c8a]/10 px-3 py-1 text-xs font-semibold text-white/90">
-                        Leader
-                      </span>
-                    ) : (
-                      <span className="rounded-lg px-3 py-1 text-xs text-white/60">Member</span>
-                    )}
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-sm font-mono text-[#077c8a] font-bold">{m.points} pts</span>
-                  </div>
+            {team.members.map((m) => (
+              <div
+                key={m.userId}
+                className="grid grid-cols-3 items-center px-6 py-5 transition hover:bg-white/[0.04]"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+                    👤
+                  </span>
+                  <Link
+                    href={`/users/${m.userId}`}
+                    className="text-lg font-semibold text-white hover:text-[#077c8a] transition"
+                  >
+                    {m.username}
+                  </Link>
                 </div>
-              ) : (
-                <div
-                  key={m.userId}
-                  className="grid grid-cols-2 items-center px-6 py-5 transition hover:bg-white/[0.04]"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-                      👤
-                    </span>
-                    <Link
-                      href={`/users/${m.userId}`}
-                      className="text-lg font-semibold text-white hover:text-[#077c8a] transition"
-                    >
-                      {m.username}
-                    </Link>
-                  </div>
 
-                  <div className="text-right">
-                    {team.ownerId && m.userId === team.ownerId ? (
-                      <span className="rounded-xl border border-[#077c8a]/30 bg-[#077c8a]/10 px-3 py-1 text-xs font-semibold text-white/90">
-                        Leader
-                      </span>
-                    ) : (
-                      <span className="rounded-lg px-3 py-1 text-xs text-white/60">Member</span>
-                    )}
-                  </div>
+                <div className="text-center">
+                  {m.role === "admin" ? (
+                    <span className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-300">
+                      Admin
+                    </span>
+                  ) : team.ownerId && m.userId === team.ownerId ? (
+                    <span className="rounded-xl border border-[#077c8a]/30 bg-[#077c8a]/10 px-3 py-1 text-xs font-semibold text-white/90">
+                      Leader
+                    </span>
+                  ) : (
+                    <span className="rounded-lg px-3 py-1 text-xs text-white/60">Member</span>
+                  )}
                 </div>
-              )
-            )}
+
+                <div className="text-right">
+                  <span className="text-sm font-mono text-[#077c8a] font-bold">{m.points} pts</span>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </section>

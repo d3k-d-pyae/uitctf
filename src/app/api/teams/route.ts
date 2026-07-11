@@ -2,31 +2,71 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
+import { Solve } from "@/models/Solve";
 import { Event } from "@/models/Event";
 import { Team } from "@/models/Team";
 
 export async function GET() {
   await connectMongo();
 
-  // ✅ Only show teams for the currently active event (time window)
   const now = new Date();
   const activeEvent = await Event.findOne({
     startsAt: { $lte: now },
     endsAt: { $gte: now },
   }).select("_id name startsAt endsAt").lean();
 
-  // ✅ No active event => no event teams should show
   if (!activeEvent) {
-    return NextResponse.json({
-      event: null,
-      teams: [],
-    });
+    return NextResponse.json({ event: null, teams: [] });
   }
 
-  const teams = await Team.find({ eventId: activeEvent._id })
-    .sort({ name: 1 })
-    .select("_id name members leaderId")
+  const eventId = activeEvent._id;
+
+  const allTeams = await Team.find({ eventId, deletedAt: null })
+    .select("_id name members")
     .lean();
+
+  const solveAgg = await Solve.aggregate([
+    { $match: { eventId } },
+    {
+      $group: {
+        _id: "$teamId",
+        points: { $sum: "$points" },
+        solves: { $sum: 1 },
+        lastSolveAt: { $max: "$createdAt" },
+      },
+    },
+  ]);
+
+  const statsMap: Record<string, { points: number; solves: number; lastSolveAt: Date | null }> = {};
+  for (const row of solveAgg) {
+    statsMap[String(row._id)] = {
+      points: row.points,
+      solves: row.solves,
+      lastSolveAt: row.lastSolveAt ?? null,
+    };
+  }
+
+  const teams = allTeams
+    .map((t) => {
+      const stats = statsMap[String(t._id)] || { points: 0, solves: 0, lastSolveAt: null };
+      return {
+        _id: t._id.toString(),
+        name: t.name,
+        membersCount: Array.isArray(t.members) ? t.members.length : 0,
+        points: stats.points,
+        solves: stats.solves,
+        lastSolveAt: stats.lastSolveAt,
+      };
+    })
+    .sort((a, b) => {
+      if (a.points !== b.points) return b.points - a.points;
+      const aTime = a.lastSolveAt ? new Date(a.lastSolveAt).getTime() : Infinity;
+      const bTime = b.lastSolveAt ? new Date(b.lastSolveAt).getTime() : Infinity;
+      if (aTime !== bTime) return aTime - bTime;
+      return a.name.localeCompare(b.name);
+    });
+
+  const ranked = teams.map((t, i) => ({ rank: i + 1, ...t }));
 
   return NextResponse.json({
     event: {
@@ -35,11 +75,6 @@ export async function GET() {
       startsAt: activeEvent.startsAt,
       endsAt: activeEvent.endsAt,
     },
-    teams: teams.map((t) => ({
-      _id: t._id.toString(),
-      name: t.name,
-      membersCount: Array.isArray(t.members) ? t.members.length : 0,
-      leaderId: t.leaderId?.toString?.() || null,
-    })),
+    teams: ranked,
   });
 }

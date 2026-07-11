@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { Team } from "@/models/Team";
+import { User } from "@/models/User";
 import { Event } from "@/models/Event";
 import { Solve } from "@/models/Solve";
 
@@ -41,6 +42,15 @@ export async function GET(
     }
   }
 
+  const memberIds = (team.members || []).map((m: any) => m._id);
+  const userDocs = await User.find({ _id: { $in: memberIds } })
+    .select("_id role")
+    .lean();
+  const roleMap: Record<string, string> = {};
+  for (const u of userDocs) {
+    roleMap[String(u._id)] = (u as any).role || "user";
+  }
+
   return NextResponse.json({
     team: {
       id: team._id.toString(),
@@ -49,6 +59,7 @@ export async function GET(
       members: (team.members || []).map((m: any) => ({
         userId: String(m._id),
         username: String(m.username),
+        role: roleMap[String(m._id)] || "user",
         points: memberPoints[String(m._id)] ?? 0,
       })),
     },
