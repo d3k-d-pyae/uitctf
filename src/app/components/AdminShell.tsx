@@ -11,6 +11,7 @@ const NAV = [
   { label: "Teams", href: "/admin/teams" },
   { label: "Events", href: "/admin/events" },
   { label: "Challenges", href: "/admin/challenges" },
+  { label: "Attempts", href: "/admin/attempts" },
 ];
 
 export default function AdminShell({ children }: { children: ReactNode }) {

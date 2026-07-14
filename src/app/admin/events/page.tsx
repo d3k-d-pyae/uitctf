@@ -7,6 +7,7 @@ type EventRow = {
   name: string;
   startsAt: string;
   endsAt: string;
+  attemptLimit?: number;
 };
 
 function toLocalInputValue(d: any) {
@@ -52,6 +53,7 @@ export default function AdminEventsPage() {
   const [name, setName] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
+  const [attemptLimit, setAttemptLimit] = useState("10");
 
   // edit modal
   const [editOpen, setEditOpen] = useState(false);
@@ -59,6 +61,7 @@ export default function AdminEventsPage() {
   const [eName, setEName] = useState("");
   const [eStartsAt, setEStartsAt] = useState("");
   const [eEndsAt, setEEndsAt] = useState("");
+  const [eAttemptLimit, setEAttemptLimit] = useState("10");
 
   useEffect(() => {
     const t = localStorage.getItem("ADMIN_TOKEN") || "";
@@ -107,10 +110,11 @@ export default function AdminEventsPage() {
     try {
       await apiJson("/api/admin/events", token, {
         method: "POST",
-        body: JSON.stringify({ name, startsAt: toUtcIso(startsAt), endsAt: toUtcIso(endsAt) }),
+        body: JSON.stringify({ name, startsAt: toUtcIso(startsAt), endsAt: toUtcIso(endsAt), attemptLimit: Number(attemptLimit) }),
       });
       setMsg("Event created ✅");
       setName("");
+      setAttemptLimit("10");
       await load();
     } catch (e: any) {
       setErr(e?.message || "Create event failed");
@@ -122,6 +126,7 @@ export default function AdminEventsPage() {
     setEName(ev.name);
     setEStartsAt(toLocalInputValue(ev.startsAt));
     setEEndsAt(toLocalInputValue(ev.endsAt));
+    setEAttemptLimit(String(ev.attemptLimit ?? 10));
     setEditOpen(true);
   }
 
@@ -133,7 +138,7 @@ export default function AdminEventsPage() {
     try {
       await apiJson(`/api/admin/events/${editId}`, token, {
         method: "PUT",
-        body: JSON.stringify({ name: eName, startsAt: toUtcIso(eStartsAt), endsAt: toUtcIso(eEndsAt) }),
+        body: JSON.stringify({ name: eName, startsAt: toUtcIso(eStartsAt), endsAt: toUtcIso(eEndsAt), attemptLimit: Number(eAttemptLimit) }),
       });
       setMsg("Event updated ✅");
       setEditOpen(false);
@@ -197,7 +202,7 @@ export default function AdminEventsPage() {
               placeholder="Event name (e.g. UIT CTF Week 1)"
               className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none placeholder:text-white/35"
             />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <input
                 type="datetime-local"
                 value={startsAt}
@@ -209,6 +214,15 @@ export default function AdminEventsPage() {
                 value={endsAt}
                 onChange={(e) => setEndsAt(e.target.value)}
                 className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none"
+              />
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={attemptLimit}
+                onChange={(e) => setAttemptLimit(e.target.value)}
+                placeholder="Attempt limit"
+                className="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none placeholder:text-white/35"
               />
             </div>
           </div>
@@ -244,7 +258,8 @@ export default function AdminEventsPage() {
                       <div className="text-base font-bold">{ev.name}</div>
                       <div className="mt-2 text-xs text-white/55">
                         Starts: {fmtMyanmar(ev.startsAt)} <br />
-                        Ends: {fmtMyanmar(ev.endsAt)}
+                        Ends: {fmtMyanmar(ev.endsAt)} <br />
+                        Attempt limit: {ev.attemptLimit ?? 10}
                       </div>
                       <div className="mt-2 text-[11px] text-white/35 break-all">{ev._id}</div>
                     </div>
@@ -295,7 +310,7 @@ export default function AdminEventsPage() {
                 placeholder="Event name"
               />
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <div className="mb-2 text-sm text-white/70">Starts at</div>
                   <input
@@ -311,6 +326,17 @@ export default function AdminEventsPage() {
                     type="datetime-local"
                     value={eEndsAt}
                     onChange={(e) => setEEndsAt(e.target.value)}
+                    className="w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <div className="mb-2 text-sm text-white/70">Attempt limit</div>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={eAttemptLimit}
+                    onChange={(e) => setEAttemptLimit(e.target.value)}
                     className="w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none"
                   />
                 </div>

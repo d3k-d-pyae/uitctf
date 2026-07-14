@@ -88,7 +88,7 @@ export default function ScoreboardChart({ teams }: Props) {
               type="number"
               domain={[allTimes[0], allTimes[allTimes.length - 1]]}
               tickFormatter={(ts) => {
-                const d = new Date(ts);
+                const d = fmtMMT(Number(ts));
                 const hours = d.getUTCHours();
                 if (hours === 0 || ts === allTimes[0]) return formatDate(ts);
                 return formatTime(ts);

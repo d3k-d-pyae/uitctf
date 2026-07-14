@@ -37,6 +37,10 @@ export default function AdminDashboardPage() {
   const [toggling, setToggling] = useState(false);
   const [err, setErr] = useState("");
 
+  const [activeEventId, setActiveEventId] = useState<string | null>(null);
+  const [attemptLimit, setAttemptLimit] = useState(10);
+  const [attemptLimitSaving, setAttemptLimitSaving] = useState(false);
+
   useEffect(() => {
     (async () => {
       setLoading(true);
@@ -44,14 +48,22 @@ export default function AdminDashboardPage() {
         const saved = localStorage.getItem("ADMIN_TOKEN");
         const headers: Record<string, string> = {};
         if (saved) headers["x-admin-token"] = saved;
-        const [pauseRes, sbRes] = await Promise.all([
+        const [pauseRes, sbRes, activeRes] = await Promise.all([
           fetch("/api/admin/pause", { headers }),
           fetch("/api/admin/scoreboard", { headers }),
+          fetch("/api/admin/events/active", { headers }),
         ]);
         const pauseData = await pauseRes.json();
         const sbData = await sbRes.json();
         if (pauseRes.ok) setPaused(pauseData.paused === true);
         if (sbRes.ok) setScoreboardHidden(sbData.hidden === true);
+        if (activeRes.ok) {
+          const activeData = await activeRes.json();
+          if (activeData.event) {
+            setActiveEventId(activeData.event._id);
+            setAttemptLimit(activeData.event.attemptLimit ?? 10);
+          }
+        }
       } catch (e: any) {
         setErr(e?.message || "Failed to get states");
       }
@@ -166,6 +178,58 @@ export default function AdminDashboardPage() {
           >
             {toggling ? "..." : scoreboardHidden ? "Show" : "Hide"}
           </button>
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <div className="flex items-center justify-between rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+          <div>
+            <div className="text-xl font-extrabold text-white">Attempt Limit</div>
+            <div className="mt-1 text-sm text-white/55">
+              {loading
+                ? "Loading..."
+                : activeEventId
+                ? `Max flag submissions per team per challenge (currently ${attemptLimit})`
+                : "No active event."}
+            </div>
+          </div>
+          {activeEventId && (
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={attemptLimit}
+                onChange={(e) => setAttemptLimit(Number(e.target.value))}
+                className="w-20 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-center text-sm font-bold text-white outline-none"
+              />
+              <button
+                onClick={async () => {
+                  if (!activeEventId) return;
+                  const input = prompt("Enter admin token to confirm:");
+                  if (!input || !input.trim()) return;
+                  setAttemptLimitSaving(true);
+                  try {
+                    const res = await fetch(`/api/admin/events/${activeEventId}`, {
+                      method: "PUT",
+                      headers: { "x-admin-token": input.trim(), "Content-Type": "application/json" },
+                      body: JSON.stringify({ attemptLimit }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data?.error || "Failed");
+                    setErr("");
+                  } catch (e: any) {
+                    setErr(e?.message || "Save failed");
+                  }
+                  setAttemptLimitSaving(false);
+                }}
+                disabled={attemptLimitSaving}
+                className="rounded-xl bg-[#077c8a] px-5 py-2 text-sm font-extrabold text-white hover:opacity-90 disabled:opacity-60"
+              >
+                {attemptLimitSaving ? "..." : "Save"}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

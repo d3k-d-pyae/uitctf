@@ -11,6 +11,7 @@ import { Team } from "@/models/Team";
 import { Challenge } from "@/models/Challenge";
 import { Solve } from "@/models/Solve";
 import { isPaused } from "@/lib/pause";
+import { Attempt } from "@/models/Attempt";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await connectMongo();
@@ -39,11 +40,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const activeEvent = await Event.findOne({
     startsAt: { $lte: now },
     endsAt: { $gte: now },
-  }).select("_id").lean();
+  }).select("_id attemptLimit").lean();
 
   if (!activeEvent) {
     return NextResponse.json({ error: "No active event right now." }, { status: 409 });
   }
+
+  const attemptLimit = (activeEvent as any).attemptLimit ?? 10;
 
   // ✅ team in this event
   const team = await Team.findOne({
@@ -70,10 +73,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: "Challenge not active." }, { status: 403 });
   }
 
-  // ✅ check flag against stored hash (always do this)
-  const flagCorrect = await bcrypt.compare(flag, String(ch.flagHash));
-
-  // ✅ TEAM already solved?
+  // ✅ check if already solved (skip attempt limit check if already solved)
   const already = await Solve.findOne({
     teamId: team._id,
     challengeId: ch._id,
@@ -81,11 +81,36 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }).select("_id").lean();
 
   if (already) {
-    return NextResponse.json({ ok: true, alreadySolved: true, flagCorrect });
+    return NextResponse.json({ ok: true, alreadySolved: true, flagCorrect: true, attemptLimit });
   }
 
+  // ✅ count attempts before this one
+  const attemptCount = await Attempt.countDocuments({
+    teamId: team._id,
+    challengeId: ch._id,
+  });
+
+  if (attemptCount >= attemptLimit) {
+    return NextResponse.json({ error: "Attempt limit reached.", attemptCount, attemptLimit }, { status: 429 });
+  }
+
+  // ✅ check flag against stored hash
+  const flagCorrect = await bcrypt.compare(flag, String(ch.flagHash));
+
+  // ✅ log the attempt
+  await Attempt.create({
+    userId: new mongoose.Types.ObjectId(session.id),
+    teamId: team._id,
+    challengeId: ch._id,
+    eventId: ch.eventId,
+    flag,
+    correct: flagCorrect,
+  });
+
+  const newAttemptCount = attemptCount + 1;
+
   if (!flagCorrect) {
-    return NextResponse.json({ error: "Incorrect flag." }, { status: 400 });
+    return NextResponse.json({ error: "Incorrect flag.", attemptCount: newAttemptCount, attemptLimit }, { status: 400 });
   }
 
   // ✅ create solve (unique index prevents duplicates)
@@ -99,10 +124,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     });
   } catch (e: any) {
     if (String(e?.code) === "11000") {
-      return NextResponse.json({ ok: true, alreadySolved: true, flagCorrect: true });
+      return NextResponse.json({ ok: true, alreadySolved: true, flagCorrect: true, attemptCount: newAttemptCount, attemptLimit });
     }
     return NextResponse.json({ error: "Failed to save solve." }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, solved: true, points: ch.points });
+  return NextResponse.json({ ok: true, solved: true, points: ch.points, attemptCount: newAttemptCount, attemptLimit });
 }

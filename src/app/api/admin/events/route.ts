@@ -30,6 +30,7 @@ export async function GET(req: Request) {
       name: e.name,
       startsAt: e.startsAt ? new Date(e.startsAt).toISOString() : null,
       endsAt: e.endsAt ? new Date(e.endsAt).toISOString() : null,
+      attemptLimit: e.attemptLimit ?? 10,
       isActive: e.startsAt && e.endsAt ? now >= e.startsAt && now <= e.endsAt : false,
       createdAt: e.createdAt ? new Date(e.createdAt).toISOString() : null,
       updatedAt: e.updatedAt ? new Date(e.updatedAt).toISOString() : null,
@@ -59,10 +60,13 @@ export async function POST(req: Request) {
 
   await connectMongo();
 
+  const attemptLimit = Math.min(Math.max(Number(body.attemptLimit) || 10, 1), 100);
+
   const created = await Event.create({
     name,
     startsAt,
     endsAt,
+    attemptLimit,
   });
 
   return NextResponse.json({
@@ -72,6 +76,7 @@ export async function POST(req: Request) {
       name: created.name,
       startsAt: created.startsAt.toISOString(),
       endsAt: created.endsAt.toISOString(),
+      attemptLimit: created.attemptLimit,
     },
   });
 }

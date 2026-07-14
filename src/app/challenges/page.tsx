@@ -87,6 +87,8 @@ export default function ChallengesPage() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [resultType, setResultType] = useState<"correct" | "incorrect" | "already" | null>(null);
+  const [attemptCount, setAttemptCount] = useState<number | null>(null);
+  const [attemptLimit, setAttemptLimit] = useState<number | null>(null);
 
   // --- Load challenges list
   useEffect(() => {
@@ -127,6 +129,8 @@ export default function ChallengesPage() {
       setDetail(null);
       setMsg(null);
       setFlag("");
+      setAttemptCount(null);
+      setAttemptLimit(null);
       return;
     }
 
@@ -191,6 +195,9 @@ export default function ChallengesPage() {
         body: JSON.stringify({ flag }),
       });
       const data = await res.json();
+
+      if (typeof data.attemptCount === "number") setAttemptCount(data.attemptCount);
+      if (typeof data.attemptLimit === "number") setAttemptLimit(data.attemptLimit);
 
       if (!res.ok) {
         setMsg(data?.error || "Incorrect flag.");
@@ -449,6 +456,12 @@ export default function ChallengesPage() {
                           : "text-white/80"
                       }`}>
                         {msg}
+                      </div>
+                    )}
+
+                    {attemptCount !== null && attemptLimit !== null && (
+                      <div className={`mt-3 text-xs ${attemptCount >= attemptLimit ? "text-red-400 font-semibold" : "text-white/45"}`}>
+                        Attempts: {attemptCount}/{attemptLimit}
                       </div>
                     )}
 

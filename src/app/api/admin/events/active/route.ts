@@ -13,7 +13,7 @@ export async function GET() {
     endsAt: { $gte: now },
   })
     .sort({ startsAt: -1 })
-    .select("_id name startsAt endsAt");
+    .select("_id name startsAt endsAt attemptLimit");
 
   if (!event) {
     return NextResponse.json({ event: null });
@@ -25,6 +25,7 @@ export async function GET() {
       name: event.name,
       startsAt: event.startsAt,
       endsAt: event.endsAt,
+      attemptLimit: (event as any).attemptLimit ?? 10,
     },
   });
 }
