@@ -4,6 +4,9 @@ import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/adminAuth";
 import { Attempt } from "@/models/Attempt";
+import "@/models/User";
+import "@/models/Team";
+import "@/models/Challenge";
 
 export async function GET(req: Request) {
   const denied = requireAdmin(req);
