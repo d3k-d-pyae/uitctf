@@ -2,9 +2,12 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
+import { requireAdmin } from "@/lib/adminAuth";
 import { Event } from "@/models/Event";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const auth = requireAdmin(req);
+  if (auth) return auth;
   await connectMongo();
   const now = new Date();
 

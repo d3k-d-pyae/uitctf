@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectMongo } from "@/lib/mongodb";
+import { getSessionUser } from "@/lib/auth";
 import { Event } from "@/models/Event";
 import { Solve } from "@/models/Solve";
 import { User } from "@/models/User";
@@ -12,6 +13,11 @@ export async function GET(
   ctx: { params: Promise<{ userId: string }> }
 ) {
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { userId } = await ctx.params;
     await connectMongo();
 

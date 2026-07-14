@@ -9,7 +9,10 @@ async function getState() {
   if (cached && Date.now() - cacheTime < CACHE_TTL) return cached;
   await connectMongo();
   const doc = await Pause.findById("singleton").lean();
-  cached = { paused: doc?.paused ?? false, hidden: doc?.scoreboardHidden ?? false };
+  cached = {
+    paused: doc?.paused ?? false,
+    hidden: doc?.scoreboardHidden ?? false,
+  };
   cacheTime = Date.now();
   return cached;
 }
@@ -45,3 +48,5 @@ export async function setScoreboardHidden(hidden: boolean): Promise<void> {
   if (cached) cached.hidden = hidden;
   cacheTime = Date.now();
 }
+
+

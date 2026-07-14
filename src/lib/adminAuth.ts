@@ -2,15 +2,23 @@ import { NextResponse } from "next/server";
 import { verifySession } from "@/lib/jwt";
 
 export function requireAdmin(req: Request) {
-  // 1. Check x-admin-token header (legacy / client-side admin pages)
-  const headerToken = req.headers.get("x-admin-token");
   const expected = process.env.ADMIN_TOKEN;
 
-  if (headerToken && expected && headerToken === expected) {
-    return null;
+  if (!expected) {
+    return NextResponse.json(
+      { error: "ADMIN_TOKEN is not set on server." },
+      { status: 500 },
+    );
   }
 
-  // 2. Check ctf_token cookie for admin role (admin account login)
+  // 1. Check x-admin-token header — if provided, ONLY the exact token is accepted
+  const headerToken = req.headers.get("x-admin-token");
+  if (headerToken) {
+    if (headerToken === expected) return null;
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // 2. No header token — check ctf_token cookie for admin session
   const cookieHeader = req.headers.get("cookie") || "";
   const cookies = Object.fromEntries(
     cookieHeader.split(";").map((c) => {
@@ -25,12 +33,5 @@ export function requireAdmin(req: Request) {
   }
 
   // 3. No valid auth found
-  if (!expected) {
-    return NextResponse.json(
-      { error: "ADMIN_TOKEN is not set on server." },
-      { status: 500 },
-    );
-  }
-
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 }

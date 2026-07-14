@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { s3, B2_BUCKET } from "@/lib/s3";
 import { connectMongo } from "@/lib/mongodb";
+import { getSessionUser } from "@/lib/auth";
 import { Challenge } from "@/models/Challenge";
 
 export async function GET(
@@ -11,6 +12,11 @@ export async function GET(
   ctx: { params: Promise<{ fileId: string[] }> }
 ) {
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { fileId } = await ctx.params;
     if (!fileId || !fileId.length) {
       return NextResponse.json({ error: "Missing fileId" }, { status: 400 });

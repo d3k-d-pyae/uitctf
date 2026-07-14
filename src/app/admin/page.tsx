@@ -8,34 +8,34 @@ const cards = [
     title: "Users",
     desc: "Manage user accounts, roles, and access.",
     href: "/admin/users",
-    icon: "👤",
+    icon: "\u{1F464}",
   },
   {
     title: "Teams",
     desc: "View teams per event, ban/unban, rename, delete.",
     href: "/admin/teams",
-    icon: "👥",
+    icon: "\u{1F465}",
   },
   {
     title: "Events",
     desc: "Create, edit, delete events and set active event.",
     href: "/admin/events",
-    icon: "📅",
+    icon: "\u{1F4C5}",
   },
   {
     title: "Challenges",
     desc: "Create, edit, upload files, schedule challenges.",
     href: "/admin/challenges",
-    icon: "🧩",
+    icon: "\u{1F9E9}",
   },
 ];
 
 export default function AdminDashboardPage() {
   const [paused, setPaused] = useState(false);
   const [scoreboardHidden, setScoreboardHidden] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState<string | null>(null);
 
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const [attemptLimit, setAttemptLimit] = useState(10);
@@ -43,7 +43,6 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     (async () => {
-      setLoading(true);
       try {
         const saved = localStorage.getItem("ADMIN_TOKEN");
         const headers: Record<string, string> = {};
@@ -74,7 +73,7 @@ export default function AdminDashboardPage() {
   async function togglePause() {
     const input = prompt("Enter admin token to confirm:");
     if (!input || !input.trim()) return;
-    setErr("");
+    setErr(null);
     setToggling(true);
     try {
       const res = await fetch("/api/admin/pause", {
@@ -94,7 +93,7 @@ export default function AdminDashboardPage() {
   async function toggleScoreboard() {
     const input = prompt("Enter admin token to confirm:");
     if (!input || !input.trim()) return;
-    setErr("");
+    setErr(null);
     setToggling(true);
     try {
       const res = await fetch("/api/admin/scoreboard", {
@@ -123,7 +122,7 @@ export default function AdminDashboardPage() {
         </p>
       </div>
 
-      {err && (
+      {err !== null && (
         <div className="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-3 text-sm text-red-300">
           {err}
         </div>
@@ -217,7 +216,7 @@ export default function AdminDashboardPage() {
                     });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data?.error || "Failed");
-                    setErr("");
+                    setErr(null);
                   } catch (e: any) {
                     setErr(e?.message || "Save failed");
                   }
@@ -252,7 +251,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm font-semibold text-white/70 group-hover:text-white">
-                Open →
+                Open {"\u2192"}
               </div>
             </div>
           </Link>

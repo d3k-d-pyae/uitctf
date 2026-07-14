@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
+import { getSessionUser } from "@/lib/auth";
 import { Challenge } from "@/models/Challenge";
 import { getActiveEvent } from "@/lib/getActiveEvent";
 import { isPaused } from "@/lib/pause";
@@ -12,6 +13,11 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     if (await isPaused()) {
       return NextResponse.json({ error: "CTF is paused." }, { status: 403 });
     }

@@ -2,11 +2,16 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
+import { getSessionUser } from "@/lib/auth";
 import { Solve } from "@/models/Solve";
 import { Event } from "@/models/Event";
 import { Team } from "@/models/Team";
 
 export async function GET() {
+  const session = await getSessionUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   await connectMongo();
 
   const now = new Date();
