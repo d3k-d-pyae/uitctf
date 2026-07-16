@@ -527,63 +527,51 @@ export default function ChallengesPage() {
           onClick={() => setSolvesChallengeId(null)}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-3xl border border-emerald-500/20 bg-[#0b0b0b] shadow-2xl shadow-emerald-500/5"
+            className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/10 bg-[#0b0b0b] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-emerald-500/10 bg-emerald-500/5 px-6 py-4">
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
               <h2 className="text-lg font-bold text-white">
                 Solvers
                 {solvesData ? (
-                  <span className="ml-2 text-emerald-400">{solvesData.count}</span>
+                  <span className="ml-2 text-[#077c8a]">{solvesData.count}</span>
                 ) : ""}
               </h2>
               <button
                 onClick={() => setSolvesChallengeId(null)}
-                className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 transition"
               >
                 Close
               </button>
             </div>
             <div className="px-6 py-5">
               {solvesLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-500/30 border-t-emerald-400" />
-                  <span className="ml-3 text-sm text-emerald-400/70">Loading...</span>
-                </div>
+                <div className="text-sm text-white/60">Loading...</div>
               ) : solvesData && solvesData.solves.length === 0 ? (
-                <div className="py-8 text-center text-sm text-emerald-400/50">
-                  No solves yet.
-                </div>
+                <div className="text-sm text-white/40">No solves yet.</div>
               ) : solvesData ? (
-                <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+                <div className="max-h-80 space-y-2 overflow-y-auto">
                   {solvesData.solves.map((s, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between rounded-xl border border-emerald-500/10 bg-emerald-500/[0.02] px-4 py-3 transition hover:bg-emerald-500/[0.06]"
+                      className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 text-xs font-bold text-emerald-400">
-                          {i + 1}
-                        </div>
-                        <div>
-                          <span className="text-sm font-semibold text-white">
-                            {s.teamName}
-                          </span>
-                          <span className="ml-2 text-xs text-emerald-400/60">
-                            by {s.username}
-                          </span>
-                        </div>
+                      <div>
+                        <span className="text-sm font-semibold text-[#077c8a]">
+                          {s.teamName}
+                        </span>
+                        <span className="ml-2 text-xs text-white/40">
+                          by {s.username}
+                        </span>
                       </div>
-                      <div className="text-xs text-emerald-400/40">
+                      <div className="text-xs text-white/30">
                         {new Date(s.solvedAt).toLocaleDateString()}
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="py-8 text-center text-sm text-emerald-400/50">
-                  Failed to load.
-                </div>
+                <div className="text-sm text-white/40">Failed to load.</div>
               )}
             </div>
           </div>
