@@ -193,19 +193,24 @@ export default function ChallengesPage() {
 
   useEffect(() => {
     if (!solvesChallengeId) { setSolvesData(null); return; }
+    let cancelled = false;
     setSolvesLoading(true);
     setSolvesData(null);
     (async () => {
       try {
         const res = await fetch(`/api/challenges/${solvesChallengeId}/solves`, { cache: "no-store" });
         const data = await res.json();
-        if (res.ok) setSolvesData(data);
+        if (!cancelled) {
+          if (res.ok) setSolvesData(data);
+          else setSolvesData({ count: 0, solves: [] });
+        }
       } catch {
-        // ignore
+        if (!cancelled) setSolvesData({ count: 0, solves: [] });
       } finally {
-        setSolvesLoading(false);
+        if (!cancelled) setSolvesLoading(false);
       }
     })();
+    return () => { cancelled = true; };
   }, [solvesChallengeId]);
 
   async function submitFlag() {
@@ -349,12 +354,15 @@ export default function ChallengesPage() {
                               SOLVED
                             </div>
                           )}
-                          <button
+                          <span
                             onClick={(e) => { e.stopPropagation(); openSolvesPanel(c._id); }}
-                            className="mt-1 text-sm text-emerald-400 underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition"
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); openSolvesPanel(c._id); } }}
+                            role="button"
+                            tabIndex={0}
+                            className="mt-1 inline-block text-sm text-emerald-400 underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition cursor-pointer"
                           >
                             {c.solveCount ?? 0} solve{(c.solveCount ?? 0) !== 1 ? "s" : ""}
-                          </button>
+                          </span>
                         </div>
                       </div>
 
@@ -547,9 +555,7 @@ export default function ChallengesPage() {
             <div className="px-6 py-5">
               {solvesLoading ? (
                 <div className="text-sm text-white/60">Loading...</div>
-              ) : solvesData && solvesData.solves.length === 0 ? (
-                <div className="text-sm text-white/40">No solves yet.</div>
-              ) : solvesData ? (
+              ) : solvesData && solvesData.solves.length > 0 ? (
                 <div className="max-h-80 space-y-2 overflow-y-auto">
                   {solvesData.solves.map((s, i) => (
                     <div
@@ -571,7 +577,7 @@ export default function ChallengesPage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-sm text-white/40">Failed to load.</div>
+                <div className="text-sm text-white/40">No solves yet.</div>
               )}
             </div>
           </div>
