@@ -21,6 +21,29 @@ type Me = {
 export default function EventNavbar() {
   const [me, setMe] = useState<Me["user"]>(null);
   const [open, setOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!me) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        const data = await res.json();
+        if (active && res.ok) setUnreadCount(data.unreadCount || 0);
+      } catch {
+      }
+    })();
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        const data = await res.json();
+        if (active && res.ok) setUnreadCount(data.unreadCount || 0);
+      } catch {
+      }
+    }, 30000);
+    return () => { active = false; clearInterval(interval); };
+  }, [me]);
 
   useEffect(() => {
     (async () => {
@@ -40,6 +63,8 @@ export default function EventNavbar() {
     window.addEventListener("resize", close);
     return () => window.removeEventListener("resize", close);
   }, []);
+
+
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -73,6 +98,17 @@ export default function EventNavbar() {
           </Link>
           <Link href="/scoreboard" className="text-white/75 hover:text-white transition">
             Scoreboard
+          </Link>
+          <Link
+            href="/notifications"
+            className="relative text-white/75 hover:text-white transition"
+          >
+            Notifications
+            {unreadCount > 0 && (
+              <span className="absolute -top-2 -right-4 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
           </Link>
         </nav>
 
@@ -161,9 +197,14 @@ export default function EventNavbar() {
               <Link
                 href="/notifications"
                 onClick={() => setOpen(false)}
-                className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
+                className="relative rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
               >
-                Notification
+                Notifications
+                {unreadCount > 0 && (
+                  <span className="ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
               </Link>
 
               <div className="mt-2 h-px bg-white/10" />

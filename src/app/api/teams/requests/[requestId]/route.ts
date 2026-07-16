@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { Team } from "@/models/Team";
@@ -36,6 +37,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ requestId: stri
   if (action === "reject") {
     jr.status = "rejected";
     await jr.save();
+
     return NextResponse.json({ ok: true });
   }
 

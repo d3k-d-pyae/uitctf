@@ -41,6 +41,13 @@ export default function AdminDashboardPage() {
   const [attemptLimit, setAttemptLimit] = useState(10);
   const [attemptLimitSaving, setAttemptLimitSaving] = useState(false);
 
+  const [notifTitle, setNotifTitle] = useState("");
+  const [notifMessage, setNotifMessage] = useState("");
+  const [notifSending, setNotifSending] = useState(false);
+  const [notifResult, setNotifResult] = useState<string | null>(null);
+  const [sentNotifs, setSentNotifs] = useState<any[] | null>(null);
+  const [loadingSent, setLoadingSent] = useState(false);
+
   useEffect(() => {
     (async () => {
       try {
@@ -227,6 +234,121 @@ export default function AdminDashboardPage() {
               >
                 {attemptLimitSaving ? "..." : "Save"}
               </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+
+
+      <div className="mb-8">
+        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+          <div className="mb-4 text-xl font-extrabold text-white">
+            Send Announcement
+          </div>
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm text-white/55">Title</label>
+              <input
+                value={notifTitle}
+                onChange={(e) => setNotifTitle(e.target.value)}
+                placeholder="e.g. Server Maintenance"
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none placeholder:text-white/30"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-white/55">Message</label>
+              <textarea
+                value={notifMessage}
+                onChange={(e) => setNotifMessage(e.target.value)}
+                placeholder="e.g. CTF will be down for 10 minutes..."
+                rows={3}
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 resize-none"
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={async () => {
+                  if (!notifTitle.trim() || !notifMessage.trim()) return;
+                  const token = localStorage.getItem("ADMIN_TOKEN");
+                  if (!token) { setNotifResult("Admin token not found."); return; }
+                  setNotifSending(true);
+                  setNotifResult(null);
+                  try {
+                    const res = await fetch("/api/admin/notification", {
+                      method: "POST",
+                      headers: { "x-admin-token": token, "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        title: notifTitle.trim(),
+                        message: notifMessage.trim(),
+                      }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data?.error || "Failed");
+                    setNotifResult("Sent.");
+                    setNotifTitle("");
+                    setNotifMessage("");
+                  } catch (e: any) {
+                    setNotifResult(e?.message || "Failed to send.");
+                  }
+                  setNotifSending(false);
+                }}
+                disabled={notifSending || !notifTitle.trim() || !notifMessage.trim()}
+                className="rounded-xl bg-[#077c8a] px-6 py-3 text-sm font-extrabold text-white hover:opacity-90 disabled:opacity-60"
+              >
+                {notifSending ? "Sending..." : "Send"}
+              </button>
+              {notifResult && (
+                <span className="text-sm text-emerald-400">{notifResult}</span>
+              )}
+            </div>
+          </div>
+          <div className="mt-4">
+            <button
+              onClick={async () => {
+                const token = localStorage.getItem("ADMIN_TOKEN");
+                if (!token) return;
+                setLoadingSent(true);
+                try {
+                  const res = await fetch("/api/admin/notification", {
+                    headers: { "x-admin-token": token },
+                  });
+                  const data = await res.json();
+                  if (res.ok) setSentNotifs(data.items || []);
+                  else setSentNotifs([]);
+                } catch {
+                  setSentNotifs([]);
+                }
+                setLoadingSent(false);
+              }}
+              disabled={loadingSent}
+              className="text-sm text-[#077c8a] underline hover:opacity-80"
+            >
+              {loadingSent ? "Loading..." : sentNotifs ? "Hide sent" : "View sent announcements"}
+            </button>
+            {sentNotifs && (
+              <span className="ml-4 cursor-pointer text-xs text-white/40 hover:text-white/60" onClick={() => setSentNotifs(null)}>
+                Clear
+              </span>
+            )}
+          </div>
+          {sentNotifs && (
+            <div className="mt-4 max-h-60 space-y-2 overflow-y-auto">
+              {sentNotifs.length === 0 ? (
+                <div className="text-sm text-white/40">No sent announcements.</div>
+              ) : (
+                sentNotifs.map((n: any) => (
+                  <div key={n._id} className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-white">{n.title}</div>
+                      <div className="text-white/50 truncate">{n.message}</div>
+                      <div className="text-xs text-white/30">
+                        {n.readCount} read &middot; {new Date(n.createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>

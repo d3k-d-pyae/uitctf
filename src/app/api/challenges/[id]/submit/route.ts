@@ -12,6 +12,7 @@ import { Challenge } from "@/models/Challenge";
 import { Solve } from "@/models/Solve";
 import { isPaused } from "@/lib/pause";
 import { Attempt } from "@/models/Attempt";
+import { User } from "@/models/User";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   await connectMongo();
