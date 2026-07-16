@@ -81,6 +81,15 @@ export async function GET() {
 
   const solvedIds = solves.map((s) => s.challengeId.toString());
 
+  // ✅ solve counts per challenge (unique teams)
+  const solveCounts = await Solve.aggregate([
+    { $match: { eventId: activeEvent._id } },
+    { $group: { _id: "$challengeId", count: { $sum: 1 } } },
+  ]);
+  const solveCountMap = new Map(
+    solveCounts.map((sc) => [sc._id.toString(), sc.count])
+  );
+
   return NextResponse.json({
     event: {
       _id: activeEvent._id.toString(),
@@ -97,6 +106,7 @@ export async function GET() {
       author: c.author,
       startsAt: c.startsAt,
       endsAt: c.endsAt,
+      solveCount: solveCountMap.get(c._id.toString()) || 0,
     })),
     solvedIds,
     paused: false,
