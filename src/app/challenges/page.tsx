@@ -351,7 +351,7 @@ export default function ChallengesPage() {
                           )}
                           <button
                             onClick={(e) => { e.stopPropagation(); openSolvesPanel(c._id); }}
-                            className="mt-1 text-xs text-emerald-400 underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition"
+                            className="mt-1 text-sm text-emerald-400 underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition"
                           >
                             {c.solveCount ?? 0} solve{(c.solveCount ?? 0) !== 1 ? "s" : ""}
                           </button>
@@ -400,7 +400,7 @@ export default function ChallengesPage() {
                   {detail?._id ? (
                     <button
                       onClick={(e) => { e.stopPropagation(); openSolvesPanel(detail._id); }}
-                      className="ml-2 text-xs text-emerald-400 underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition"
+                      className="ml-2 text-sm text-emerald-400 underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition"
                     >
                       {list.find((c) => c._id === detail._id)?.solveCount ?? 0} solve{((list.find((c) => c._id === detail._id)?.solveCount ?? 0) !== 1) ? "s" : ""}
                     </button>
