@@ -316,7 +316,12 @@ export default function ChallengesPage() {
           {grouped.map(([cat, challenges]) => (
             <div key={cat}>
               <div className="mb-4 flex items-center gap-3">
-                <h2 className="text-xl font-bold text-white">{cat}</h2>
+                <h2 className="text-xl font-bold text-white">
+                  {cat}
+                  <span className="ml-2 text-base font-normal text-white/50">
+                    ({challenges.filter(c => solvedIds.has(c._id) || c.solved).length}/{challenges.length})
+                  </span>
+                </h2>
               </div>
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {challenges.map((c) => {
