@@ -42,28 +42,39 @@ export async function GET() {
     });
   }
 
-  // ✅ find user's team for THIS event (members: ObjectId[])
-  const team = await Team.findOne({
-    eventId: activeEvent._id,
-    members: new mongoose.Types.ObjectId(session.id),
-  }).select("_id name").lean();
+  const isAdmin = session.role === "admin";
 
-  if (!team) {
-    // user logged in but no team for active event
-    return NextResponse.json({
-      event: {
-        _id: activeEvent._id.toString(),
-        name: activeEvent.name,
-        startsAt: activeEvent.startsAt,
-        endsAt: activeEvent.endsAt,
-      },
-      needsTeam: true,
-      challenges: [],
-      solvedIds: [],
-    });
+  let team = null;
+  let solvedIds: string[] = [];
+
+  if (!isAdmin) {
+    team = await Team.findOne({
+      eventId: activeEvent._id,
+      members: new mongoose.Types.ObjectId(session.id),
+    }).select("_id name").lean();
+
+    if (!team) {
+      return NextResponse.json({
+        event: {
+          _id: activeEvent._id.toString(),
+          name: activeEvent.name,
+          startsAt: activeEvent.startsAt,
+          endsAt: activeEvent.endsAt,
+        },
+        needsTeam: true,
+        challenges: [],
+        solvedIds: [],
+      });
+    }
+
+    const solves = await Solve.find({
+      eventId: activeEvent._id,
+      teamId: team._id,
+    }).select("challengeId").lean();
+
+    solvedIds = solves.map((s) => s.challengeId.toString());
   }
 
-  // ✅ only challenges active right now (scheduled)
   const challenges = await Challenge.find({
     eventId: activeEvent._id,
     startsAt: { $lte: now },
@@ -73,15 +84,6 @@ export async function GET() {
     .select("_id title points category startsAt endsAt author")
     .lean();
 
-  // ✅ solvedIds for TEAM (one solve means solved for all members)
-  const solves = await Solve.find({
-    eventId: activeEvent._id,
-    teamId: team._id,
-  }).select("challengeId").lean();
-
-  const solvedIds = solves.map((s) => s.challengeId.toString());
-
-  // ✅ solve counts per challenge (unique teams)
   const solveCounts = await Solve.aggregate([
     { $match: { eventId: activeEvent._id } },
     { $group: { _id: "$challengeId", count: { $sum: 1 } } },
@@ -97,7 +99,7 @@ export async function GET() {
       startsAt: activeEvent.startsAt,
       endsAt: activeEvent.endsAt,
     },
-    team: { _id: team._id.toString(), name: team.name },
+    ...(team ? { team: { _id: team._id.toString(), name: team.name } } : {}),
     challenges: challenges.map((c) => ({
       _id: c._id.toString(),
       title: c.title,

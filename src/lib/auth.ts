@@ -4,10 +4,10 @@ import { verifySession } from "@/lib/jwt";
 export type SessionUser = {
   id: string;
   email?: string;
+  role?: "user" | "admin";
 };
 
 export async function getSessionUser(): Promise<SessionUser | null> {
-  // ✅ Next (newer) cookies() can be async
   const store = await cookies();
   const token = store.get("ctf_token")?.value;
   if (!token) return null;
@@ -18,5 +18,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return {
     id: String(session.id),
     email: session.email ? String(session.email) : undefined,
+    role: session.role,
   };
 }
