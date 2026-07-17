@@ -23,6 +23,9 @@ export async function GET(req: Request) {
   const match: Record<string, any> = {};
   if (challengeId) match.challengeId = challengeId;
   if (teamId) match.teamId = teamId;
+  const correctParam = searchParams.get("correct");
+  if (correctParam === "true") match.correct = true;
+  else if (correctParam === "false") match.correct = false;
 
   const [attempts, total] = await Promise.all([
     Attempt.find(match)

@@ -18,12 +18,15 @@ export default function AdminAttemptsPage() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [err, setErr] = useState<string | null>(null);
+  const [filterCorrect, setFilterCorrect] = useState<string>("");
 
   async function load(p: number) {
     setErr(null);
     try {
       const adminToken = localStorage.getItem("admin_token") || "";
-      const res = await fetch(`/api/admin/attempts?page=${p}&limit=50`, {
+      const qs = new URLSearchParams({ page: String(p), limit: "50" });
+      if (filterCorrect) qs.set("correct", filterCorrect);
+      const res = await fetch(`/api/admin/attempts?${qs}`, {
         headers: adminToken ? { "x-admin-token": adminToken } : {},
       });
       const data = await res.json().catch(() => ({}));
@@ -39,13 +42,27 @@ export default function AdminAttemptsPage() {
 
   useEffect(() => {
     load(1);
-  }, []);
+  }, [filterCorrect]);
 
   return (
     <div className="relative mx-auto max-w-6xl px-6 py-12">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white">Flag Attempts</h1>
         <p className="mt-1 text-white/60">{total} total attempts</p>
+      </div>
+
+      <div className="mb-4 flex items-center gap-4">
+        <label className="text-xs font-semibold text-white/60">Filter:</label>
+        <select
+          value={filterCorrect}
+          onChange={(e) => setFilterCorrect(e.target.value)}
+          className="rounded-xl border border-white/10 bg-black px-4 py-2 text-sm text-white outline-none"
+          style={{ colorScheme: "dark" }}
+        >
+          <option value="" className="bg-black">All</option>
+          <option value="true" className="bg-black">Correct only</option>
+          <option value="false" className="bg-black">Incorrect only</option>
+        </select>
       </div>
 
       {err && (
