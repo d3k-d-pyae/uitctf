@@ -46,7 +46,11 @@ export default function AdminMusicPage() {
 
   const adminToken = typeof window !== "undefined" ? localStorage.getItem("ADMIN_TOKEN") || "" : "";
 
-  function bg() { return (window as any).__bgMusic; }
+  function bg() {
+    const m = (window as any).__bgMusic;
+    if (!m) console.warn("[AdminMusic] __bgMusic not found on window!");
+    return m;
+  }
 
   function fetchPlaylist() {
     fetch("/api/music")

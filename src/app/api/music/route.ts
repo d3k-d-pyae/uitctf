@@ -5,7 +5,16 @@ import { connectMongo } from "@/lib/mongodb";
 import { Music } from "@/models/Music";
 
 export async function GET() {
-  await connectMongo();
+  try {
+    await connectMongo();
+  } catch {
+    const defaultTrack = {
+      title: "Victory — Two Steps From Hell",
+      url: "/sounds/Theme/Victory_Two-Steps-From-Hell.mp3",
+      isDefault: true,
+    };
+    return NextResponse.json({ title: defaultTrack.title, url: defaultTrack.url, tracks: [defaultTrack] });
+  }
 
   const uploaded = await Music.find().sort({ createdAt: -1 }).lean();
   const activeUploaded = uploaded.find((t: any) => t.isActive);

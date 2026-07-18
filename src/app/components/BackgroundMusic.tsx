@@ -106,17 +106,23 @@ export default function BackgroundMusic() {
       }
     }
 
+    console.log("[BGMusic] Setting up __bgMusic, el.src=", el.src);
     (window as any).__bgMusic = {
       el,
-      play: () => el.play().catch(() => {}),
-      pause: () => el.pause(),
-      toggle: () => el.paused ? el.play().catch(() => {}) : el.pause(),
+      play: () => { console.log("[BGMusic] play called, el.src=", el.src, "el.paused=", el.paused); el.play().catch((e) => console.error("[BGMusic] play failed", e)); },
+      pause: () => { console.log("[BGMusic] pause called"); el.pause(); },
+      toggle: () => { console.log("[BGMusic] toggle called, el.paused=", el.paused, "el.src=", el.src); el.paused ? el.play().catch((e) => console.error("[BGMusic] play failed", e)) : el.pause(); },
       seek: (t: number) => { el.currentTime = t; },
       setVolume: (v: number) => { el.volume = Math.max(0, Math.min(1, v)); localStorage.setItem("bgmusic_volume", String(el.volume)); },
       setMuted: (m: boolean) => { el.muted = m; localStorage.setItem("bgmusic_muted", String(el.muted)); },
       toggleLoop: () => { el.loop = !el.loop; localStorage.setItem("bgmusic_loop", String(el.loop)); },
-      setSrc: (url: string) => { currentActiveUrl = url; el.src = url; el.load(); setTimeout(() => el.play().catch(() => {}), 100); },
+      setSrc: (url: string) => { currentActiveUrl = url; el.src = url; el.load(); setTimeout(() => el.play().catch((e) => console.error("[BGMusic] play after src set failed", e)), 100); },
     };
+    console.log("[BGMusic] __bgMusic set up, methods available");
+
+    el.addEventListener("error", (e) => {
+      console.error("[BGMusic] audio element error", e, "el.error=", (el as any).error?.message, "el.src=", el.src, "el.networkState=", el.networkState);
+    });
 
     document.addEventListener("bgmusic", controller);
     el.addEventListener("timeupdate", emit);
