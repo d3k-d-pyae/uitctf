@@ -11,7 +11,6 @@ type PracticeChallenge = {
   points: number;
   author?: string;
   endsAt: string;
-  solved: boolean;
 };
 
 type ChallengeFile = {
@@ -155,9 +154,8 @@ export default function PracticePage() {
       if (!res.ok) throw new Error(data?.error || "Submit failed");
 
       if (data.correct) {
-        if (!data.alreadySolved) playCorrectSound();
-        setMsg(data.alreadySolved ? "Already solved" : "Correct flag (Practice)");
-        setItems((prev) => prev.map((x) => (x._id === detail._id ? { ...x, solved: true } : x)));
+        playCorrectSound();
+        setMsg("Correct flag (Practice)");
       } else {
         setErr("Incorrect flag");
         playIncorrectSound();
@@ -243,15 +241,11 @@ export default function PracticePage() {
           {CATS.filter((c) => cat === "All" || c === cat).map((catName) => {
             const challenges = filtered.filter((c) => c.category === catName);
             if (challenges.length === 0) return null;
-            const solvedCount = challenges.filter((c) => c.solved).length;
             return (
               <div key={catName}>
                 <div className="mb-4 flex items-center gap-3">
                   <h2 className="text-xl font-bold text-white">
                     {catName}
-                    <span className="ml-2 text-base font-normal text-white/50">
-                      ({solvedCount}/{challenges.length})
-                    </span>
                   </h2>
                 </div>
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -266,21 +260,13 @@ export default function PracticePage() {
                           setMsg(null);
                           setErr(null);
                         }}
-                        className={[
-                          "group relative overflow-hidden rounded-3xl border bg-[#0a0a0a] p-6 text-left transition hover:bg-white/[0.03]",
-                          c.solved ? "border-emerald-500/30" : "border-white/10",
-                        ].join(" ")}
+                        className="group relative overflow-hidden rounded-3xl border border-white/10 bg-[#0a0a0a] p-6 text-left transition hover:bg-white/[0.03]"
                       >
                         <div className="mb-6 flex items-start justify-between">
                           <span className={`rounded-lg px-3 py-1 text-xs font-bold tracking-wide ${d.cls}`}>
                             {d.label}
                           </span>
-                          <div className="text-right">
-                            <div className="font-mono font-bold text-[#077c8a]">{c.points} pts</div>
-                            {c.solved && (
-                              <div className="mt-1 text-xs font-extrabold text-emerald-400">SOLVED</div>
-                            )}
-                          </div>
+                          <div className="font-mono font-bold text-[#077c8a]">{c.points} pts</div>
                         </div>
                         <div className="text-2xl font-extrabold text-white">{c.title}</div>
                         {c.author && (
