@@ -25,7 +25,7 @@ export async function GET() {
   const challenges = await Challenge.find({
     eventId: { $in: endedIds },
   })
-    .sort({ endsAt: -1, points: 1 })
+    .sort({ points: 1 })
     .select("_id title points category eventId endsAt author");
 
   const challengeIds = challenges.map((c: any) => c._id);

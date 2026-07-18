@@ -32,14 +32,12 @@ type ChallengeDetail = {
 };
 
 const CATS = [
-  "Forensics",
-  "Cryptography",
-  "Web Exploitation",
-  "Reverse Engineering",
-  "Pwn",
-  //"OSINT",
   "Misc",
-  //"Steganography",
+  "Web Exploitation",
+  "Cryptography",
+  "Forensics",
+  "Pwn",
+  "Reverse Engineering",
 ];
 
 function fmtKB(n?: number) {
