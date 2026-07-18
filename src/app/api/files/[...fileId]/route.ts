@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
-import { s3, B2_BUCKET } from "@/lib/s3";
+import { getS3, getBucket } from "@/lib/s3";
 import { connectMongo } from "@/lib/mongodb";
 import { getSessionUser } from "@/lib/auth";
 import { Challenge } from "@/models/Challenge";
@@ -24,9 +24,15 @@ export async function GET(
 
     const key = fileId.join("/");
 
+    const s3 = getS3();
+    const bucket = getBucket();
+    if (!s3 || !bucket) {
+      return NextResponse.json({ error: "Storage not configured" }, { status: 500 });
+    }
+
     let head;
     try {
-      head = await s3.send(new HeadObjectCommand({ Bucket: B2_BUCKET, Key: key }));
+      head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     } catch {
       return NextResponse.json({ error: "File not found" }, { status: 404 });
     }
@@ -37,7 +43,7 @@ export async function GET(
     const contentType = head.ContentType || "application/octet-stream";
     const contentLength = head.ContentLength;
 
-    const obj = await s3.send(new GetObjectCommand({ Bucket: B2_BUCKET, Key: key }));
+    const obj = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     const stream = obj.Body as ReadableStream | null;
     if (!stream) {
       return NextResponse.json({ error: "File not found" }, { status: 404 });

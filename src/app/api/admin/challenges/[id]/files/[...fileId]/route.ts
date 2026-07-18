@@ -6,7 +6,7 @@ import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { requireAdmin } from "@/lib/adminAuth";
 import { connectMongo } from "@/lib/mongodb";
 import { Challenge } from "@/models/Challenge";
-import { s3, B2_BUCKET } from "@/lib/s3";
+import { getS3, getBucket } from "@/lib/s3";
 
 export async function DELETE(
   req: Request,
@@ -36,9 +36,12 @@ export async function DELETE(
     return NextResponse.json({ error: "File not found in this challenge." }, { status: 404 });
   }
 
-  try {
-    await s3.send(new DeleteObjectCommand({ Bucket: B2_BUCKET, Key: key }));
-  } catch {
+  const s3 = getS3();
+  const bucket = getBucket();
+  if (s3 && bucket) {
+    try {
+      await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    } catch {}
   }
 
   await ch.save();

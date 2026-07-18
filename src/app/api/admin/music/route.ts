@@ -5,7 +5,7 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { requireAdmin } from "@/lib/adminAuth";
 import { connectMongo } from "@/lib/mongodb";
 import { Music } from "@/models/Music";
-import { s3, B2_BUCKET } from "@/lib/s3";
+import { getS3, getBucket } from "@/lib/s3";
 import crypto from "crypto";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -58,9 +58,15 @@ export async function POST(req: Request) {
 
   const key = `music/${crypto.randomUUID()}-${file.name}`;
 
+  const s3 = getS3();
+  const bucket = getBucket();
+  if (!s3 || !bucket) {
+    return NextResponse.json({ error: "Storage not configured" }, { status: 500 });
+  }
+
   try {
     await s3.send(new PutObjectCommand({
-      Bucket: B2_BUCKET,
+      Bucket: bucket,
       Key: key,
       Body: buffer,
       ContentType: file.type || "audio/mpeg",

@@ -5,7 +5,7 @@ import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { requireAdmin } from "@/lib/adminAuth";
 import { connectMongo } from "@/lib/mongodb";
 import { Music } from "@/models/Music";
-import { s3, B2_BUCKET } from "@/lib/s3";
+import { getS3, getBucket } from "@/lib/s3";
 import mongoose from "mongoose";
 
 export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -51,9 +51,13 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const key = fileUrl.replace("/api/files/", "");
 
   if (key) {
-    try {
-      await s3.send(new DeleteObjectCommand({ Bucket: B2_BUCKET, Key: key }));
-    } catch {}
+    const s3 = getS3();
+    const bucket = getBucket();
+    if (s3 && bucket) {
+      try {
+        await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+      } catch {}
+    }
   }
 
   await Music.findByIdAndDelete(id);
