@@ -3,35 +3,36 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import EventNavbar from "../components/EventNavbar";
-import { useRequireTeam } from "../components/useRequireTeam";
 import Link from "next/link";
 
 export default function EventPage() {
-  const { loading } = useRequireTeam();
   const router = useRouter();
-  const [checking, setChecking] = useState(true);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (loading) return;
     Promise.all([
       fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()),
       fetch("/api/challenges", { cache: "no-store" }).then((r) => r.json()),
     ])
       .then(([me, data]) => {
+        if (!me?.user) {
+          router.replace("/login");
+          return;
+        }
         if (me?.user?.role === "admin") {
-          setChecking(false);
+          setReady(true);
           return;
         }
         if (!data.event) {
           router.replace("/practice");
         } else {
-          setChecking(false);
+          setReady(true);
         }
       })
-      .catch(() => setChecking(false));
-  }, [loading, router]);
+      .catch(() => router.replace("/login"));
+  }, [router]);
 
-  if (loading || checking) return null;
+  if (!ready) return null;
 
   return (
     <main className="min-h-screen bg-black text-white">
