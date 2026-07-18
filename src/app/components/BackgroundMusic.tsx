@@ -69,7 +69,7 @@ export default function BackgroundMusic() {
     };
 
     function onEnded() {
-      if (!el.loop) {
+      if (el && !el.loop) {
         document.dispatchEvent(new CustomEvent("bgmusic:ended"));
       }
     }
