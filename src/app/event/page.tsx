@@ -1,12 +1,37 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import EventNavbar from "../components/EventNavbar";
 import { useRequireTeam } from "../components/useRequireTeam";
 import Link from "next/link";
 
 export default function EventPage() {
   const { loading } = useRequireTeam();
-  if (loading) return null;
+  const router = useRouter();
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    if (loading) return;
+    Promise.all([
+      fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()),
+      fetch("/api/challenges", { cache: "no-store" }).then((r) => r.json()),
+    ])
+      .then(([me, data]) => {
+        if (me?.user?.role === "admin") {
+          setChecking(false);
+          return;
+        }
+        if (!data.event) {
+          router.replace("/practice");
+        } else {
+          setChecking(false);
+        }
+      })
+      .catch(() => setChecking(false));
+  }, [loading, router]);
+
+  if (loading || checking) return null;
 
   return (
     <main className="min-h-screen bg-black text-white">
