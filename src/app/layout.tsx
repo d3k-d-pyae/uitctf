@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import BackgroundMusic from "./components/BackgroundMusic";
 
 export const metadata: Metadata = {
   title: "UIT CTF Platform",
@@ -13,7 +14,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="bg-black text-white" suppressHydrationWarning>{children}</body>
+      <body className="bg-black text-white" suppressHydrationWarning>
+        {children}
+        <BackgroundMusic />
+      </body>
     </html>
   );
 }

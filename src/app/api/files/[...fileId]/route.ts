@@ -45,7 +45,8 @@ export async function GET(
 
     const headers = new Headers();
     headers.set("Content-Type", contentType);
-    headers.set("Content-Disposition", `attachment; filename="${filename}"`);
+    const isAudio = contentType.startsWith("audio/");
+    headers.set("Content-Disposition", isAudio ? `inline` : `attachment; filename="${filename}"`);
     if (typeof contentLength === "number") {
       headers.set("Content-Length", String(contentLength));
     }

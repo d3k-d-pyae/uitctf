@@ -99,6 +99,9 @@ export default function EventNavbar() {
           <Link href="/scoreboard" className="text-white/75 hover:text-white transition">
             Scoreboard
           </Link>
+          <Link href="/music" className="text-white/75 hover:text-white transition">
+            Music
+          </Link>
           <Link
             href="/notifications"
             className="relative text-white/75 hover:text-white transition"
@@ -192,6 +195,14 @@ export default function EventNavbar() {
                 className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
               >
                 Scoreboard
+              </Link>
+
+              <Link
+                href="/music"
+                onClick={() => setOpen(false)}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
+              >
+                Music
               </Link>
 
               <Link

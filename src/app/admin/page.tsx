@@ -28,6 +28,12 @@ const cards = [
     href: "/admin/challenges",
     icon: "\u{1F9E9}",
   },
+  {
+    title: "Music",
+    desc: "Upload and manage background theme music.",
+    href: "/admin/music",
+    icon: "\u{1F3B5}",
+  },
 ];
 
 export default function AdminDashboardPage() {
