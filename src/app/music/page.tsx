@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Track = {
   title: string;
@@ -15,6 +16,7 @@ function fmt(t: number) {
 }
 
 export default function MusicPage() {
+  const router = useRouter();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [paused, setPaused] = useState(true);
@@ -23,6 +25,15 @@ export default function MusicPage() {
   const [volume, setVolume] = useState(30);
   const [muted, setMuted] = useState(false);
   const [looping, setLooping] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d.user || d.user.role !== "admin") router.replace("/");
+      })
+      .catch(() => router.replace("/"));
+  }, []);
 
   useEffect(() => {
     fetch("/api/music")

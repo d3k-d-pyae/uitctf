@@ -19,6 +19,7 @@ export async function GET() {
   const tracks = [
     defaultTrack,
     ...uploaded.map((t: any) => ({
+      _id: t._id.toString(),
       title: t.title,
       url: t.fileUrl,
       isDefault: false,

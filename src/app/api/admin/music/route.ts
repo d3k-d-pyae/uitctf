@@ -11,24 +11,28 @@ import crypto from "crypto";
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 export async function GET(req: Request) {
-  const denied = requireAdmin(req);
-  if (denied) return denied;
+  try {
+    const denied = requireAdmin(req);
+    if (denied) return denied;
 
-  await connectMongo();
+    await connectMongo();
 
-  const tracks = await Music.find().sort({ createdAt: -1 }).lean();
+    const tracks = await Music.find().sort({ createdAt: -1 }).lean();
 
-  return NextResponse.json({
-    tracks: tracks.map((t: any) => ({
-      _id: t._id.toString(),
-      title: t.title,
-      fileUrl: t.fileUrl,
-      filename: t.filename,
-      size: t.size,
-      isActive: t.isActive,
-      createdAt: t.createdAt?.toISOString?.() || String(t.createdAt),
-    })),
-  });
+    return NextResponse.json({
+      tracks: tracks.map((t: any) => ({
+        _id: t._id.toString(),
+        title: t.title,
+        fileUrl: t.fileUrl,
+        filename: t.filename,
+        size: t.size,
+        isActive: t.isActive,
+        createdAt: t.createdAt?.toISOString?.() || String(t.createdAt),
+      })),
+    });
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+  }
 }
 
 export async function POST(req: Request) {

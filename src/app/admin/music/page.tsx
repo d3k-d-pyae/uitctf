@@ -46,9 +46,7 @@ export default function AdminMusicPage() {
 
   const adminToken = typeof window !== "undefined" ? localStorage.getItem("ADMIN_TOKEN") || "" : "";
 
-  function dispatch(action: string, extra?: Record<string, any>) {
-    document.dispatchEvent(new CustomEvent("bgmusic", { detail: { action, ...extra } }));
-  }
+  function bg() { return (window as any).__bgMusic; }
 
   function fetchPlaylist() {
     fetch("/api/music")
@@ -102,7 +100,9 @@ export default function AdminMusicPage() {
   function playIndex(i: number) {
     if (!playlist[i]) return;
     setCurrentIndex(i);
-    dispatch("playsrc", { url: playlist[i].url });
+    bg()?.setSrc(playlist[i].url);
+    const t = playlist[i] as any;
+    if (t._id && !t.isDefault) setActive(t._id);
   }
 
   function prev() {
@@ -205,7 +205,7 @@ export default function AdminMusicPage() {
               max={duration || 1}
               step={0.1}
               value={currentTime}
-              onChange={(e) => dispatch("seek", { time: Number(e.target.value) })}
+              onChange={(e) => bg()?.seek(Number(e.target.value))}
               className="w-full accent-[#077c8a] h-1.5 cursor-pointer"
             />
           </div>
@@ -222,7 +222,7 @@ export default function AdminMusicPage() {
           </button>
 
           <button
-            onClick={() => dispatch("toggle")}
+            onClick={() => bg()?.toggle()}
             className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[#077c8a] text-2xl text-white hover:opacity-90 transition"
           >
             {paused ? "\u25B6" : "\u23F8"}
@@ -240,7 +240,7 @@ export default function AdminMusicPage() {
         <div className="flex flex-wrap items-center justify-center gap-4">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => dispatch("mute", { muted: !muted })}
+              onClick={() => bg()?.setMuted(!muted)}
               className="text-sm font-bold text-white/60 hover:text-white transition"
             >
               {muted ? "MUTED" : "VOL"}
@@ -250,14 +250,14 @@ export default function AdminMusicPage() {
               min={0}
               max={100}
               value={volume}
-              onChange={(e) => dispatch("volume", { volume: Number(e.target.value) / 100 })}
+              onChange={(e) => bg()?.setVolume(Number(e.target.value) / 100)}
               className="w-28 accent-[#077c8a] h-1.5 cursor-pointer"
             />
             <span className="text-sm text-white/50 w-10">{volume}%</span>
           </div>
 
           <button
-            onClick={() => dispatch("loop")}
+            onClick={() => bg()?.toggleLoop()}
             className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
               looping
                 ? "bg-[#077c8a]/20 text-[#077c8a] ring-1 ring-[#077c8a]/40"

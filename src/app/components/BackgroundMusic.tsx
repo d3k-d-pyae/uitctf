@@ -17,10 +17,40 @@ export default function BackgroundMusic() {
     if (savedLoop !== null) el.loop = savedLoop === "true";
     else el.loop = true;
 
+    let currentActiveUrl = "";
+
     fetch("/api/music")
       .then((r) => r.json())
-      .then((d) => { if (d.url) el.src = d.url; })
+      .then((d) => { if (d.url) { el.src = d.url; currentActiveUrl = d.url; } })
       .catch(() => {});
+
+    function startPlayback() {
+      el!.play().catch(() => {});
+    }
+
+    const firstInteraction = () => {
+      startPlayback();
+      document.removeEventListener("click", firstInteraction);
+      document.removeEventListener("touchstart", firstInteraction);
+      document.removeEventListener("keydown", firstInteraction);
+    };
+    document.addEventListener("click", firstInteraction);
+    document.addEventListener("touchstart", firstInteraction);
+    document.addEventListener("keydown", firstInteraction);
+
+    const pollInterval = setInterval(() => {
+      fetch("/api/music")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.url && d.url !== currentActiveUrl) {
+            currentActiveUrl = d.url;
+            el.src = d.url;
+            el.load();
+            setTimeout(() => startPlayback(), 100);
+          }
+        })
+        .catch(() => {});
+    }, 10000);
 
     function emit() {
       const a = ref.current;
@@ -49,10 +79,12 @@ export default function BackgroundMusic() {
       } else if (d.action === "seek" && typeof d.time === "number") {
         el.currentTime = d.time;
       } else if (d.action === "playsrc" && typeof d.url === "string") {
+        currentActiveUrl = d.url;
         el.src = d.url;
         el.load();
         setTimeout(() => el.play().catch(() => {}), 100);
       } else if (d.action === "src" && typeof d.url === "string") {
+        currentActiveUrl = d.url;
         el.src = d.url;
       } else if (d.action === "loop") {
         el.loop = !el.loop;
@@ -74,6 +106,18 @@ export default function BackgroundMusic() {
       }
     }
 
+    (window as any).__bgMusic = {
+      el,
+      play: () => el.play().catch(() => {}),
+      pause: () => el.pause(),
+      toggle: () => el.paused ? el.play().catch(() => {}) : el.pause(),
+      seek: (t: number) => { el.currentTime = t; },
+      setVolume: (v: number) => { el.volume = Math.max(0, Math.min(1, v)); localStorage.setItem("bgmusic_volume", String(el.volume)); },
+      setMuted: (m: boolean) => { el.muted = m; localStorage.setItem("bgmusic_muted", String(el.muted)); },
+      toggleLoop: () => { el.loop = !el.loop; localStorage.setItem("bgmusic_loop", String(el.loop)); },
+      setSrc: (url: string) => { currentActiveUrl = url; el.src = url; el.load(); setTimeout(() => el.play().catch(() => {}), 100); },
+    };
+
     document.addEventListener("bgmusic", controller);
     el.addEventListener("timeupdate", emit);
     el.addEventListener("loadedmetadata", emit);
@@ -81,11 +125,16 @@ export default function BackgroundMusic() {
     const interval = setInterval(emit, 500);
 
     return () => {
+      delete (window as any).__bgMusic;
+      document.removeEventListener("click", firstInteraction);
+      document.removeEventListener("touchstart", firstInteraction);
+      document.removeEventListener("keydown", firstInteraction);
       document.removeEventListener("bgmusic", controller);
       el.removeEventListener("timeupdate", emit);
       el.removeEventListener("loadedmetadata", emit);
       el.removeEventListener("ended", onEnded);
       clearInterval(interval);
+      clearInterval(pollInterval);
     };
   }, []);
 
