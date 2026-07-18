@@ -64,6 +64,13 @@ export default function HomePage() {
               </a>
 
               <a
+                href="/practice"
+                className="inline-flex items-center justify-center rounded-xl border border-[#077c8a]/50 bg-[#077c8a]/10 px-8 py-4 text-sm font-semibold text-[#077c8a] hover:bg-[#077c8a]/20 transition"
+              >
+                Go to Practice
+              </a>
+
+              <a
                 href="#features"
                 className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-8 py-4 text-sm font-semibold text-white hover:bg-white/10 transition"
               >

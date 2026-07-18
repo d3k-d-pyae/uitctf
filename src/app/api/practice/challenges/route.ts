@@ -26,7 +26,7 @@ export async function GET() {
     eventId: { $in: endedIds },
   })
     .sort({ endsAt: -1, points: 1 })
-    .select("_id title points category eventId endsAt");
+    .select("_id title points category eventId endsAt author");
 
   const challengeIds = challenges.map((c: any) => c._id);
   const solved = await PracticeSolve.find({
@@ -43,6 +43,7 @@ export async function GET() {
       points: c.points,
       eventId: String(c.eventId),
       endsAt: c.endsAt,
+      author: c.author,
       solved: solvedSet.has(String(c._id)),
     })),
   });

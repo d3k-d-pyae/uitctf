@@ -9,12 +9,29 @@ type PracticeChallenge = {
   title: string;
   category: string;
   points: number;
+  author?: string;
   endsAt: string;
   solved: boolean;
 };
 
+type ChallengeFile = {
+  fileId: string;
+  filename: string;
+  contentType?: string;
+  size?: number;
+};
+
+type ChallengeDetail = {
+  _id: string;
+  title: string;
+  category: string;
+  points: number;
+  author?: string;
+  description?: string;
+  files?: ChallengeFile[];
+};
+
 const CATS = [
-  "All",
   "Forensics",
   "Cryptography",
   "Web Exploitation",
@@ -25,10 +42,33 @@ const CATS = [
   //"Steganography",
 ];
 
+function fmtKB(n?: number) {
+  const v = Number(n || 0);
+  return `${Math.round(v / 1024)} KB`;
+}
+
 function difficulty(points: number) {
   if (points <= 100) return { label: "EASY", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/20" };
   if (points <= 200) return { label: "MEDIUM", cls: "bg-yellow-500/15 text-yellow-300 border-yellow-500/20" };
   return { label: "HARD", cls: "bg-rose-500/15 text-rose-300 border-rose-500/20" };
+}
+
+function AutoLink({ text }: { text: string }) {
+  const urlRegex = /(https?:\/\/[^\s<]+)/g;
+  const parts = text.split(urlRegex);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[#077c8a] underline hover:opacity-80">
+            {part}
+          </a>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
 }
 
 export default function PracticePage() {
@@ -36,7 +76,9 @@ export default function PracticePage() {
   const [cat, setCat] = useState("All");
   const [q, setQ] = useState("");
 
-  const [open, setOpen] = useState<PracticeChallenge | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<ChallengeDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [flag, setFlag] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -55,7 +97,40 @@ export default function PracticePage() {
 
   useEffect(() => {
     load();
+    const id = setInterval(load, 15000);
+    return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!openId) {
+      setDetail(null);
+      setMsg(null);
+      setFlag("");
+      return;
+    }
+
+    (async () => {
+      setDetailLoading(true);
+      setDetail(null);
+      setMsg(null);
+      setFlag("");
+      try {
+        const res = await fetch(`/api/practice/challenges/${openId}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok) {
+          setDetail(null);
+          setMsg(data?.error || "Challenge not found.");
+        } else {
+          setDetail(data.challenge as ChallengeDetail);
+        }
+      } catch {
+        setDetail(null);
+        setMsg("Challenge not found.");
+      } finally {
+        setDetailLoading(false);
+      }
+    })();
+  }, [openId]);
 
   const filtered = useMemo(() => {
     return items.filter((c) => {
@@ -66,13 +141,13 @@ export default function PracticePage() {
   }, [items, cat, q]);
 
   async function submitPractice() {
-    if (!open) return;
+    if (!detail?._id) return;
     setBusy(true);
     setMsg(null);
     setErr(null);
 
     try {
-      const res = await fetch(`/api/practice/challenges/${open._id}/submit`, {
+      const res = await fetch(`/api/practice/challenges/${detail._id}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ flag }),
@@ -84,7 +159,7 @@ export default function PracticePage() {
       if (data.correct) {
         if (!data.alreadySolved) playCorrectSound();
         setMsg(data.alreadySolved ? "Already solved" : "Correct flag (Practice)");
-        setItems((prev) => prev.map((x) => (x._id === open._id ? { ...x, solved: true } : x)));
+        setItems((prev) => prev.map((x) => (x._id === detail._id ? { ...x, solved: true } : x)));
       } else {
         setErr("Incorrect flag");
         playIncorrectSound();
@@ -124,114 +199,219 @@ export default function PracticePage() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="mt-8 flex flex-wrap gap-3">
-          {CATS.map((x) => (
+        {/* Filters */}
+        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            {CATS.map((c) => (
+              <button
+                key={c}
+                onClick={() => setCat(c)}
+                className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${
+                  cat === c
+                    ? "bg-white/10 text-white ring-white/15"
+                    : "bg-white/5 text-white/60 ring-white/10 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
             <button
-              key={x}
-              onClick={() => setCat(x)}
-              className={[
-                "rounded-2xl border px-4 py-2 text-sm font-semibold transition",
-                x === cat
-                  ? "border-white/10 bg-white/10 text-white"
-                  : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.06] hover:text-white",
-              ].join(" ")}
+              onClick={() => setCat("All")}
+              className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${
+                cat === "All"
+                  ? "bg-white/10 text-white ring-white/15"
+                  : "bg-white/5 text-white/60 ring-white/10 hover:bg-white/10 hover:text-white"
+              }`}
             >
-              {x}
+              All
             </button>
-          ))}
+          </div>
+
+          <div className="w-full md:w-[320px]">
+            <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+              <span className="text-white/40">🔎</span>
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search challenges..."
+                className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/35"
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Grid */}
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((c) => {
-            const d = difficulty(c.points);
+        {/* Grouped by category */}
+        <div className="space-y-10">
+          {CATS.filter((c) => cat === "All" || c === cat).map((catName) => {
+            const challenges = filtered.filter((c) => c.category === catName);
+            if (challenges.length === 0) return null;
+            const solvedCount = challenges.filter((c) => c.solved).length;
             return (
-              <button
-                key={c._id}
-                onClick={() => {
-                  setOpen(c);
-                  setFlag("");
-                  setMsg(null);
-                  setErr(null);
-                }}
-                className={[
-                  "group relative rounded-3xl border bg-white/[0.03] p-7 text-left shadow-[0_0_0_1px_rgba(255,255,255,0.04)] transition",
-                  "border-white/10 hover:-translate-y-1 hover:bg-white/[0.05]",
-                  c.solved ? "ring-1 ring-emerald-500/25" : "",
-                ].join(" ")}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className={`inline-flex rounded-xl border px-3 py-1 text-xs font-bold ${d.cls}`}>
-                    {d.label}
-                  </span>
-
-                  <div className="text-sm font-semibold text-[#077c8a]">{c.points} pts</div>
+              <div key={catName}>
+                <div className="mb-4 flex items-center gap-3">
+                  <h2 className="text-xl font-bold text-white">
+                    {catName}
+                    <span className="ml-2 text-base font-normal text-white/50">
+                      ({solvedCount}/{challenges.length})
+                    </span>
+                  </h2>
                 </div>
-
-                <div className="mt-6 text-2xl font-bold text-white">{c.title}</div>
-                <div className="mt-2 text-sm text-white/60">{c.category}</div>
-
-                {c.solved && (
-                  <div className="mt-8 text-right text-sm font-bold text-emerald-400">SOLVED</div>
-                )}
-              </button>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {challenges.map((c) => {
+                    const d = difficulty(c.points);
+                    return (
+                      <button
+                        key={c._id}
+                        onClick={() => {
+                          setOpenId(c._id);
+                          setFlag("");
+                          setMsg(null);
+                          setErr(null);
+                        }}
+                        className={[
+                          "group relative overflow-hidden rounded-3xl border bg-[#0a0a0a] p-6 text-left transition hover:bg-white/[0.03]",
+                          c.solved ? "border-emerald-500/30" : "border-white/10",
+                        ].join(" ")}
+                      >
+                        <div className="mb-6 flex items-start justify-between">
+                          <span className={`rounded-lg px-3 py-1 text-xs font-bold tracking-wide ${d.cls}`}>
+                            {d.label}
+                          </span>
+                          <div className="text-right">
+                            <div className="font-mono font-bold text-[#077c8a]">{c.points} pts</div>
+                            {c.solved && (
+                              <div className="mt-1 text-xs font-extrabold text-emerald-400">SOLVED</div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-2xl font-extrabold text-white">{c.title}</div>
+                        {c.author && (
+                          <div className="mt-2 text-sm text-[#077c8a]">by {c.author}</div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
-
           {filtered.length === 0 && (
-            <div className="col-span-full py-16 text-center text-white/60">
-              No practice challenges found.
-            </div>
+            <div className="py-16 text-center text-white/60">No practice challenges found.</div>
           )}
         </div>
       </section>
 
       {/* Modal */}
-      {open && (
+      {openId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6">
-          <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-black/80 p-6 backdrop-blur">
-            <div className="flex items-start justify-between gap-4">
+          <div className="w-full max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-[#0b0b0b] shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-5">
               <div>
-                <div className="text-xl font-bold">{open.title}</div>
-                <div className="mt-1 text-sm text-white/60">{open.category} • {open.points} pts (practice)</div>
+                <div className="text-2xl font-extrabold text-white">
+                  {detail?.title || "Loading..."}
+                </div>
+                <div className="mt-1 text-white/60">
+                  {detail?.category || ""}
+                  {detail?.points ? (
+                    <>
+                      {" "}
+                      • <span className="text-[#077c8a]">{detail.points} pts</span>
+                    </>
+                  ) : null}
+                  {detail?.author ? (
+                    <>
+                      {" "}
+                      • <span className="text-white/50">by {detail.author}</span>
+                    </>
+                  ) : null}
+                </div>
               </div>
               <button
-                onClick={() => setOpen(null)}
-                className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70 hover:bg-white/10"
+                onClick={() => setOpenId(null)}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10"
               >
-                ✕
+                Close
               </button>
             </div>
 
-            <div className="mt-6">
-              <label className="text-sm font-semibold text-white/80">Submit flag</label>
-              <input
-                value={flag}
-                onChange={(e) => setFlag(e.target.value)}
-                placeholder="UITCTF{...}"
-                className="mt-2 w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-white outline-none focus:border-[#077c8a]/60"
-              />
+            <div className="px-6 py-6">
+              {detailLoading ? (
+                <div className="text-white/60">Loading...</div>
+              ) : detail ? (
+                <>
+                  {/* Description */}
+                  {detail.description ? (
+                    <div className="mb-6 whitespace-pre-wrap rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">
+                      <AutoLink text={detail.description} />
+                    </div>
+                  ) : null}
+
+                  {/* Files */}
+                  {!!detail.files?.length && (
+                    <div className="mb-6">
+                      <h3 className="mb-3 text-sm font-bold text-white/80">Files</h3>
+                      <div className="space-y-3">
+                        {detail.files.map((f) => (
+                          <div
+                            key={f.fileId}
+                            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-white">
+                                {f.filename}
+                              </p>
+                              <p className="text-xs text-white/50">{fmtKB(f.size)}</p>
+                            </div>
+                            <a
+                              href={`/api/files/${f.fileId}`}
+                              className="rounded-lg bg-[#077c8a] px-3 py-2 text-sm font-semibold text-white hover:opacity-90"
+                            >
+                              Download
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Submit flag */}
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                    <div className="mb-3 text-sm font-bold text-white/80">
+                      Submit Flag
+                    </div>
+                    <input
+                      value={flag}
+                      onChange={(e) => setFlag(e.target.value)}
+                      placeholder="UITCTF{...}"
+                      className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-white outline-none placeholder:text-white/30 focus:border-[#077c8a]/60"
+                    />
+
+                    {msg && (
+                      <div className="mt-3 text-sm font-semibold text-emerald-400">
+                        {msg}
+                      </div>
+                    )}
+                    {err && (
+                      <div className="mt-3 text-sm font-semibold text-red-400">
+                        {err}
+                      </div>
+                    )}
+
+                    <button
+                      disabled={busy}
+                      onClick={submitPractice}
+                      className="mt-4 w-full rounded-xl bg-[#077c8a] px-6 py-3 text-sm font-extrabold text-white hover:opacity-90 disabled:opacity-60"
+                    >
+                      {busy ? "Submitting..." : "Submit"}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="text-white/60">
+                  {msg || "Challenge not found."}
+                </div>
+              )}
             </div>
-
-            {msg && (
-              <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-100">
-                {msg}
-              </div>
-            )}
-            {err && (
-              <div className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
-                {err}
-              </div>
-            )}
-
-            <button
-              disabled={busy}
-              onClick={submitPractice}
-              className="mt-6 w-full rounded-2xl bg-[#077c8a] py-3 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
-            >
-              {busy ? "Checking..." : "Submit"}
-            </button>
           </div>
         </div>
       )}
