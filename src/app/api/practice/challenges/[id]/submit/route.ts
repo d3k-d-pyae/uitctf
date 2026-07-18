@@ -8,6 +8,7 @@ import { connectMongo } from "@/lib/mongodb";
 import { verifySession } from "@/lib/jwt";
 import { User } from "@/models/User";
 import { Challenge } from "@/models/Challenge";
+import { Event } from "@/models/Event";
 import { PracticeSolve } from "@/models/PracticeSolve";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -29,12 +30,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const user = await User.findById(session.id).select("_id");
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  const ch = await Challenge.findById(id).select("_id flagHash endsAt");
+  const ch = await Challenge.findById(id).select("_id flagHash eventId");
   if (!ch) return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
 
-  // ✅ practice allowed only AFTER end time
+  // ✅ only allow practice if the challenge's event has ended
   const now = new Date();
-  if (now <= ch.endsAt) {
+  const event = await Event.findById(ch.eventId).select("endsAt").lean();
+  if (!event || now <= event.endsAt) {
     return NextResponse.json({ error: "This challenge is still in the event." }, { status: 403 });
   }
 
