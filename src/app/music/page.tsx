@@ -36,14 +36,19 @@ export default function MusicPage() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/music")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.tracks) setTracks(d.tracks);
-        const idx = d.tracks?.findIndex((t: Track) => t.url === d.url) ?? -1;
-        if (idx >= 0) setCurrentIndex(idx);
-      })
-      .catch(() => {});
+    function load() {
+      fetch("/api/music")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.tracks) setTracks(d.tracks);
+          const idx = d.tracks?.findIndex((t: Track) => t.url === d.url) ?? -1;
+          if (idx >= 0) setCurrentIndex(idx);
+        })
+        .catch(() => {});
+    }
+    load();
+    const id = setInterval(load, 15000);
+    return () => clearInterval(id);
   }, []);
 
   useEffect(() => {

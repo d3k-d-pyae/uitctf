@@ -79,6 +79,8 @@ export default function AdminMusicPage() {
     fetchPlaylist();
     loadTracks();
     setLoading(false);
+    const id = setInterval(() => { fetchPlaylist(); loadTracks(); }, 15000);
+    return () => clearInterval(id);
   }, []);
 
   useEffect(() => {

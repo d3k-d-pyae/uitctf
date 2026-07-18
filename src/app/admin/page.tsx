@@ -54,33 +54,37 @@ export default function AdminDashboardPage() {
   const [sentNotifs, setSentNotifs] = useState<any[] | null>(null);
   const [loadingSent, setLoadingSent] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const saved = localStorage.getItem("ADMIN_TOKEN");
-        const headers: Record<string, string> = {};
-        if (saved) headers["x-admin-token"] = saved;
-        const [pauseRes, sbRes, activeRes] = await Promise.all([
-          fetch("/api/admin/pause", { headers }),
-          fetch("/api/admin/scoreboard", { headers }),
-          fetch("/api/admin/events/active", { headers }),
-        ]);
-        const pauseData = await pauseRes.json();
-        const sbData = await sbRes.json();
-        if (pauseRes.ok) setPaused(pauseData.paused === true);
-        if (sbRes.ok) setScoreboardHidden(sbData.hidden === true);
-        if (activeRes.ok) {
-          const activeData = await activeRes.json();
-          if (activeData.event) {
-            setActiveEventId(activeData.event._id);
-            setAttemptLimit(activeData.event.attemptLimit ?? 10);
-          }
+  async function loadState() {
+    try {
+      const saved = localStorage.getItem("ADMIN_TOKEN");
+      const headers: Record<string, string> = {};
+      if (saved) headers["x-admin-token"] = saved;
+      const [pauseRes, sbRes, activeRes] = await Promise.all([
+        fetch("/api/admin/pause", { headers }),
+        fetch("/api/admin/scoreboard", { headers }),
+        fetch("/api/admin/events/active", { headers }),
+      ]);
+      const pauseData = await pauseRes.json();
+      const sbData = await sbRes.json();
+      if (pauseRes.ok) setPaused(pauseData.paused === true);
+      if (sbRes.ok) setScoreboardHidden(sbData.hidden === true);
+      if (activeRes.ok) {
+        const activeData = await activeRes.json();
+        if (activeData.event) {
+          setActiveEventId(activeData.event._id);
+          setAttemptLimit(activeData.event.attemptLimit ?? 10);
         }
-      } catch (e: any) {
-        setErr(e?.message || "Failed to get states");
       }
-      setLoading(false);
-    })();
+    } catch (e: any) {
+      setErr(e?.message || "Failed to get states");
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadState();
+    const id = setInterval(loadState, 15000);
+    return () => clearInterval(id);
   }, []);
 
   async function togglePause() {

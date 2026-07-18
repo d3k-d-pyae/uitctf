@@ -46,6 +46,8 @@ export default function NotificationsPage() {
   useEffect(() => {
     if (loading) return;
     load();
+    const id = setInterval(load, 15000);
+    return () => clearInterval(id);
   }, [loading, load]);
 
   async function markRead(id: string) {

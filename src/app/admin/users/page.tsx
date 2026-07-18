@@ -84,9 +84,11 @@ export default function AdminUsersPage() {
     }
   }
 
-  // auto-load when token is set
   useEffect(() => {
-    if (token.trim().length > 0) loadUsers();
+    if (token.trim().length === 0) return;
+    loadUsers();
+    const id = setInterval(loadUsers, 15000);
+    return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 

@@ -44,6 +44,11 @@ export default function AdminAttemptsPage() {
     load(1);
   }, [filterCorrect]);
 
+  useEffect(() => {
+    const id = setInterval(() => load(page), 15000);
+    return () => clearInterval(id);
+  }, [page]);
+
   return (
     <div className="relative mx-auto max-w-6xl px-6 py-12">
       <div className="mb-6">

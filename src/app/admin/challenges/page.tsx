@@ -140,6 +140,8 @@ export default function AdminChallengesPage() {
   useEffect(() => {
     if (!loadedToken) return;
     loadAll().catch((e: any) => setErr(e?.message || "Load failed"));
+    const id = setInterval(() => loadAll().catch(() => {}), 15000);
+    return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadedToken]);
 

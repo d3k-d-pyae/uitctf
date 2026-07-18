@@ -85,24 +85,21 @@ export default function AdminTeamsPage() {
     setTeams(data.teams || []);
   }
 
-  // auto-load token from localStorage and trigger initial load
   useEffect(() => {
     const saved = localStorage.getItem("ADMIN_TOKEN") || "";
-    if (saved) {
-      setToken(saved);
-      // trigger initial load directly (token state not yet updated)
-      (async () => {
-        try {
-          setErr("");
-          setMsg("");
-          await loadEvents(saved);
-          setLoaded(true);
-          setMsg("Loaded ✅");
-        } catch (e: any) {
-          setErr(e?.message || "Load failed");
-        }
-      })();
-    }
+    if (!saved) return;
+    setToken(saved);
+    (async () => {
+      try {
+        setErr("");
+        setMsg("");
+        await loadEvents(saved);
+        setLoaded(true);
+        setMsg("Loaded ✅");
+      } catch (e: any) {
+        setErr(e?.message || "Load failed");
+      }
+    })();
   }, []);
 
   async function doLoad() {
@@ -122,18 +119,26 @@ export default function AdminTeamsPage() {
     }
   }
 
-  // whenever eventId changes, fetch teams
   useEffect(() => {
     if (!loaded) return;
+    const t = token.trim();
     (async () => {
       try {
         setErr("");
         setMsg("");
-        await loadTeams(token.trim(), eventId);
+        await loadEvents(t);
+        if (eventId) await loadTeams(t, eventId);
       } catch (e: any) {
-        setErr(e?.message || "Failed to load teams");
+        setErr(e?.message || "Failed to load data");
       }
     })();
+    const id = setInterval(async () => {
+      try {
+        await loadEvents(t);
+        if (eventId) await loadTeams(t, eventId);
+      } catch {}
+    }, 15000);
+    return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, loaded]);
 
