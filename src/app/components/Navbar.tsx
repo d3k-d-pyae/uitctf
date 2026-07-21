@@ -65,14 +65,14 @@ export default function Navbar() {
               </button>
             </>
           ) : (
-            <>
-              <Link href="/login" className="text-sm font-semibold text-white/70 hover:text-white">
+            <div className="flex items-center gap-3">
+              <a href="/login" className="text-sm font-semibold text-white/70 hover:text-white">
                 Login
-              </Link>
-              <Link href="/signup" className="rounded-lg bg-[#077c8a] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition">
+              </a>
+              <a href="/signup" className="rounded-lg bg-[#077c8a] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition">
                 Sign Up
-              </Link>
-            </>
+              </a>
+            </div>
           )}
         </div>
       </div>
