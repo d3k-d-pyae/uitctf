@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fmtMyanmarFull } from "../components/myanmarTime";
+import EventNavbar from "../components/EventNavbar";
 import Link from "next/link";
 
 type EventItem = {
@@ -59,8 +60,12 @@ export default function EventPage() {
 
   const isAdmin = me?.role === "admin";
 
+  const showNav = registered || isAdmin;
+
   return (
     <main className="min-h-screen bg-black text-white">
+      {showNav && <EventNavbar />}
+
       <section className="mx-auto max-w-6xl px-6 py-14">
         <div className="text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
