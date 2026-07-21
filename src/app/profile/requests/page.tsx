@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import EventNavbar from "../../components/EventNavbar";
+
 
 type Req = { _id: string; teamId: string; userId: string; createdAt?: string };
 type Team = { _id: string; name: string };
@@ -48,8 +48,6 @@ export default function TeamRequestsPage() {
 
   return (
     <main className="min-h-screen bg-black text-white">
-      <EventNavbar />
-
       <section className="mx-auto max-w-6xl px-6 py-12">
         <h1 className="text-3xl font-bold text-[#077c8a]">Team Join Requests</h1>
         <p className="mt-2 text-white/70">Only team owners can accept or reject requests.</p>

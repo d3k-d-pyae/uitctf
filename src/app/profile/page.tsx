@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import EventNavbar from "../components/EventNavbar";
+
 
 type MeResp = {
   user: null | { id: string; username: string; email: string };
@@ -119,8 +119,6 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-black text-white">
-      <EventNavbar />
-
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="mx-auto max-w-2xl">
           {/* Header */}
