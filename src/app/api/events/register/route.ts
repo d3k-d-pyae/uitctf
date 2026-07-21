@@ -36,28 +36,33 @@ export async function GET() {
   }
 }
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
     const session = await getSessionUser();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const body = await req.json().catch(() => ({}));
+    let eventId = body?.eventId;
+
     await connectMongo();
 
-    const now = new Date();
-    const activeEvent = await Event.findOne({
-      startsAt: { $lte: now },
-      endsAt: { $gte: now },
-    }).select("_id").lean();
-
-    if (!activeEvent) {
-      return NextResponse.json({ error: "No active event." }, { status: 404 });
+    if (!eventId) {
+      const now = new Date();
+      const activeEvent = await Event.findOne({
+        startsAt: { $lte: now },
+        endsAt: { $gte: now },
+      }).select("_id").lean();
+      if (!activeEvent) {
+        return NextResponse.json({ error: "No active event." }, { status: 404 });
+      }
+      eventId = activeEvent._id;
     }
 
     const existing = await EventRegistration.findOne({
       userId: session.id,
-      eventId: activeEvent._id,
+      eventId,
     }).select("_id");
 
     if (existing) {
@@ -66,7 +71,7 @@ export async function POST() {
 
     await EventRegistration.create({
       userId: session.id,
-      eventId: activeEvent._id,
+      eventId,
     });
 
     return NextResponse.json({ registered: true, message: "Registered for event." }, { status: 201 });
