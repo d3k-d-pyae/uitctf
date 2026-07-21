@@ -45,9 +45,9 @@ function fmtKB(n?: number) {
 }
 
 function difficulty(points: number) {
-  if (points <= 100) return { label: "EASY", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/20" };
-  if (points <= 200) return { label: "MEDIUM", cls: "bg-yellow-500/15 text-yellow-300 border-yellow-500/20" };
-  return { label: "HARD", cls: "bg-rose-500/15 text-rose-300 border-rose-500/20" };
+  if (points >= 300) return { label: "HARD", cls: "bg-rose-500/15 text-rose-300 border-rose-500/20" };
+  if (points >= 200) return { label: "MEDIUM", cls: "bg-yellow-500/15 text-yellow-300 border-yellow-500/20" };
+  return { label: "EASY", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/20" };
 }
 
 function AutoLink({ text }: { text: string }) {

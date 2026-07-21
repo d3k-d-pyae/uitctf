@@ -119,6 +119,10 @@ export default function LoginPage() {
             </button>
           </form>
 
+          <p className="mt-6 text-center text-sm text-white/50">
+            Don&apos;t have an account?{" "}
+            <a href="/signup" className="text-[#077c8a] hover:underline">Sign up</a>
+          </p>
 
         </div>
       </div>
