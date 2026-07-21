@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import EventNavbar from "../components/EventNavbar";
 import { fmtMyanmarFull } from "../components/myanmarTime";
 import Link from "next/link";
 
@@ -62,8 +61,6 @@ export default function EventPage() {
 
   return (
     <main className="min-h-screen bg-black text-white">
-      <EventNavbar />
-
       <section className="mx-auto max-w-6xl px-6 py-14">
         <div className="text-center">
           <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
