@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { getSessionUser } from "@/lib/auth";
 import { Solve } from "@/models/Solve";
+import { Event } from "@/models/Event";
 import { getActiveEvent } from "@/lib/getActiveEvent";
 import { isPaused } from "@/lib/pause";
 
@@ -31,14 +32,26 @@ export async function GET(
 
     await connectMongo();
 
-    const activeEvent = await getActiveEvent().catch(() => null);
-    if (!activeEvent?._id) {
-      return NextResponse.json({ error: "No active event." }, { status: 404 });
+    const qEventId = new URL(req.url).searchParams.get("eventId");
+    let eventFilter: any;
+    if (qEventId && mongoose.Types.ObjectId.isValid(qEventId)) {
+      eventFilter = { _id: qEventId };
+    } else {
+      const activeEvent = await getActiveEvent().catch(() => null);
+      if (!activeEvent?._id) {
+        return NextResponse.json({ error: "No active event." }, { status: 404 });
+      }
+      eventFilter = { _id: activeEvent._id };
+    }
+
+    const eventDoc = await Event.findOne(eventFilter).select("_id").lean();
+    if (!eventDoc?._id) {
+      return NextResponse.json({ error: "Event not found." }, { status: 404 });
     }
 
     const solves = await Solve.find({
       challengeId: new mongoose.Types.ObjectId(id),
-      eventId: activeEvent._id,
+      eventId: eventDoc._id,
     })
       .populate("userId", "username")
       .populate("teamId", "name")

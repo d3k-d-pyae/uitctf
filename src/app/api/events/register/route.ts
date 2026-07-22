@@ -1,16 +1,16 @@
 export const runtime = "nodejs";
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { getSessionUser } from "@/lib/auth";
 import { Event } from "@/models/Event";
 import { EventRegistration } from "@/models/EventRegistration";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const session = await getSessionUser();
     if (!session) {
-      return NextResponse.json({ registered: false });
+      return NextResponse.json({ registered: false, eventIds: [] });
     }
 
     await connectMongo();
@@ -21,18 +21,24 @@ export async function GET() {
       endsAt: { $gte: now },
     }).select("_id").lean();
 
-    if (!activeEvent) {
-      return NextResponse.json({ registered: false, active: false });
-    }
-
-    const existing = await EventRegistration.findOne({
+    const allRegistrations = await EventRegistration.find({
       userId: session.id,
-      eventId: activeEvent._id,
-    }).select("_id");
+    }).select("eventId").lean();
 
-    return NextResponse.json({ registered: !!existing, active: true });
+    const eventIds = allRegistrations.map((r) => r.eventId.toString());
+
+    const registeredForActive = activeEvent
+      ? eventIds.some((id) => id === activeEvent._id.toString())
+      : false;
+
+    return NextResponse.json({
+      registered: registeredForActive,
+      active: !!activeEvent,
+      activeEventId: activeEvent?._id?.toString() || null,
+      eventIds,
+    });
   } catch {
-    return NextResponse.json({ registered: false });
+    return NextResponse.json({ registered: false, eventIds: [] });
   }
 }
 

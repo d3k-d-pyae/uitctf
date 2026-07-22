@@ -36,12 +36,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const flag = String(body.flag ?? "").trim();
   if (!flag) return NextResponse.json({ error: "Flag required." }, { status: 400 });
 
-  // ✅ active event
+  const qEventId = new URL(req.url).searchParams.get("eventId");
   const now = new Date();
-  const activeEvent = await Event.findOne({
-    startsAt: { $lte: now },
-    endsAt: { $gte: now },
-  }).select("_id attemptLimit").lean();
+
+  let eventFilter: any;
+  if (qEventId && mongoose.Types.ObjectId.isValid(qEventId)) {
+    eventFilter = { _id: qEventId };
+  } else {
+    eventFilter = { startsAt: { $lte: now }, endsAt: { $gte: now } };
+  }
+
+  const activeEvent = await Event.findOne(eventFilter).select("_id attemptLimit").lean();
 
   if (!activeEvent) {
     return NextResponse.json({ error: "No active event right now." }, { status: 409 });

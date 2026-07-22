@@ -8,6 +8,7 @@ import { connectMongo } from "@/lib/mongodb";
 import { getSession } from "@/lib/session";
 import { getActiveOrNextEvent } from "@/lib/eventContext";
 import { Team } from "@/models/Team";
+import { Event } from "@/models/Event";
 
 function makeInviteToken() {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const name = String(body.name ?? "").trim();
   const password = String(body.password ?? "").trim();
+  const eventIdFromBody = String(body.eventId ?? "").trim();
 
   if (!name || name.length < 2 || name.length > 40) {
     return NextResponse.json({ error: "Team name must be 2–40 characters." }, { status: 400 });
@@ -35,7 +37,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Password must be 4–72 characters." }, { status: 400 });
   }
 
-  const { event, mode } = await getActiveOrNextEvent();
+  let event;
+  let mode: string;
+  if (eventIdFromBody) {
+    event = await Event.findById(eventIdFromBody).select("_id name").lean();
+    if (!event) {
+      return NextResponse.json({ error: "Event not found." }, { status: 404 });
+    }
+    mode = "active"; // doesn't matter for team-scoping
+  } else {
+    const ctx = await getActiveOrNextEvent();
+    event = ctx.event;
+    mode = ctx.mode;
+  }
+
   if (!event) {
     return NextResponse.json(
       { error: "No event exists. Admin must create an event first." },
@@ -69,7 +84,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     ok: true,
-    mode, // active | upcoming
+    mode: mode || "active",
     event: { id: String(event._id) },
     team: {
       id: String(created._id),

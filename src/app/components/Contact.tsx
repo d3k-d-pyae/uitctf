@@ -18,7 +18,7 @@ export default function Contact() {
       <div className="mt-12 grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         <a
           className="group rounded-3xl border border-white/10 bg-white/[0.04] p-7 shadow-[0_0_0_1px_rgba(255,255,255,0.04)] transition hover:border-[#1493a0]/70 hover:bg-white/[0.06]"
-          href="https://t.me/"
+          href="https://t.me/+qOMJGCkJjwwyNWI1"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -29,7 +29,7 @@ export default function Contact() {
             <div>
               <div className="text-base font-semibold text-white">Telegram</div>
               <div className="mt-1 text-sm text-white/60">
-                t.me/your_channel
+                https://t.me/+qOMJGCkJjwwyNWI1
               </div>
             </div>
           </div>

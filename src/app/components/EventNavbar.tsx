@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { FaFlag} from "react-icons/fa";
 const FlagIcon = FaFlag;
 type Me = {
@@ -19,6 +20,16 @@ type Me = {
 };
 
 export default function EventNavbar() {
+  return (
+    <Suspense fallback={<header className="sticky top-0 z-50 border-b border-white/10 bg-black/70 backdrop-blur"><div className="mx-auto flex h-16 max-w-6xl items-center px-6" /></header>}>
+      <EventNavbarContent />
+    </Suspense>
+  );
+}
+
+function EventNavbarContent() {
+  const { eventId } = useParams();
+  const eid = (eventId as string) || "";
   const [me, setMe] = useState<Me["user"]>(null);
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -71,6 +82,11 @@ export default function EventNavbar() {
     window.location.href = "/login";
   }
 
+  // Helper to build event-scoped paths
+  function evPath(page: string) {
+    return eid ? `/${eid}/${page}` : "/event";
+  }
+
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-black/70 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
@@ -81,7 +97,7 @@ export default function EventNavbar() {
           </span>
           <span className="text-xl font-semibold tracking-tight">
             <span className="text-[#077c8a]">UIT</span>
-            <span className="text-white/90">ctf</span>
+            <span className="text-white/90">CTF</span>
           </span>
         </Link>
 
@@ -90,13 +106,13 @@ export default function EventNavbar() {
           <Link href="/" className="text-white/75 hover:text-white transition">
             Home
           </Link>
-          <Link href="/teams" className="text-white/75 hover:text-white transition">
+          <Link href={evPath("teams")} className="text-white/75 hover:text-white transition">
             Teams
           </Link>
-          <Link href="/challenges" className="text-white/75 hover:text-white transition">
+          <Link href={evPath("challenges")} className="text-white/75 hover:text-white transition">
             Challenges
           </Link>
-          <Link href="/scoreboard" className="text-white/75 hover:text-white transition">
+          <Link href={evPath("scoreboard")} className="text-white/75 hover:text-white transition">
             Scoreboard
           </Link>
           {me?.role === "admin" && (
@@ -123,7 +139,7 @@ export default function EventNavbar() {
             <>
               {me.role !== "admin" && (
                 <Link
-                  href="/profile"
+                  href={evPath("profile")}
                   onClick={() => setOpen(false)}
                   className="hidden md:inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
                 >
@@ -176,7 +192,7 @@ export default function EventNavbar() {
               </Link>
 
               <Link
-                href="/teams"
+                href={evPath("teams")}
                 onClick={() => setOpen(false)}
                 className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
               >
@@ -184,7 +200,7 @@ export default function EventNavbar() {
               </Link>
 
               <Link
-                href="/challenges"
+                href={evPath("challenges")}
                 onClick={() => setOpen(false)}
                 className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
               >
@@ -192,7 +208,7 @@ export default function EventNavbar() {
               </Link>
 
               <Link
-                href="/scoreboard"
+                href={evPath("scoreboard")}
                 onClick={() => setOpen(false)}
                 className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
               >
@@ -228,7 +244,7 @@ export default function EventNavbar() {
                 <>
                   {me.role !== "admin" && (
                     <Link
-                      href="/profile"
+                      href={evPath("profile")}
                       onClick={() => setOpen(false)}
                       className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white/85 hover:bg-white/10 transition"
                     >

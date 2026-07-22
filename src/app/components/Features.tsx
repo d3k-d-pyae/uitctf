@@ -23,7 +23,7 @@ export default function Features() {
           },
           {
             title: "Rules",
-            desc: "Clear rules that keep the competition fair and fun for everyone. UITCTF{w3lc0m3_t0_u1t_ctf}",
+            desc: "Clear rules that keep the competition fair and fun for everyone.",
           },
           {
             title: "Live Competitions",

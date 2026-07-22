@@ -1,6 +1,6 @@
 export const runtime = "nodejs";
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { Solve } from "@/models/Solve";
 import { Event } from "@/models/Event";
@@ -11,19 +11,28 @@ const COLORS = [
   "#a65628", "#f781bf", "#999999", "#66c2a5", "#fc8d62",
 ];
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   await connectMongo();
 
   const now = new Date();
   const nowMs = now.getTime();
 
-  const activeEvent = await Event.findOne({
-    startsAt: { $lte: now },
-    endsAt: { $gte: now },
-  })
-    .sort({ startsAt: -1 })
-    .select("_id startsAt endsAt")
-    .lean();
+  const qEventId = req.nextUrl.searchParams.get("eventId");
+
+  let activeEvent;
+  if (qEventId) {
+    activeEvent = await Event.findById(qEventId)
+      .select("_id startsAt endsAt")
+      .lean();
+  } else {
+    activeEvent = await Event.findOne({
+      startsAt: { $lte: now },
+      endsAt: { $gte: now },
+    })
+      .sort({ startsAt: -1 })
+      .select("_id startsAt endsAt")
+      .lean();
+  }
 
   if (!activeEvent) {
     return NextResponse.json({ teams: [] });

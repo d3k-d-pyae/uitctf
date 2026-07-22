@@ -31,12 +31,19 @@ export async function GET(
 
     await connectMongo();
 
-    // OPTIONAL: only allow viewing for active event challenge
-    // If you DON'T want event filtering here, delete activeEvent + eventId from query.
-    const activeEvent = await getActiveEvent().catch(() => null);
+    // Accept ?eventId= from frontend; fall back to getActiveEvent()
+    const qEventId = new URL(req.url).searchParams.get("eventId");
+    let eventFilter: string | null = null;
+
+    if (qEventId && mongoose.Types.ObjectId.isValid(qEventId)) {
+      eventFilter = qEventId;
+    } else {
+      const activeEvent = await getActiveEvent().catch(() => null);
+      if (activeEvent?._id) eventFilter = activeEvent._id.toString();
+    }
 
     const query: any = { _id: id };
-    if (activeEvent?._id) query.eventId = activeEvent._id;
+    if (eventFilter) query.eventId = eventFilter;
 
     const ch = await Challenge.findOne(query).select(
       "_id title category description points files startsAt endsAt eventId author"

@@ -30,11 +30,18 @@ export async function GET(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const now = new Date();
-    const activeEvent = await Event.findOne({
-      startsAt: { $lte: now },
-      endsAt: { $gte: now },
-    }).select("_id name").lean();
+    const url = new URL(_req.url);
+    const qEventId = url.searchParams.get("eventId") || "";
+
+    let activeEvent;
+    if (qEventId) {
+      activeEvent = await Event.findById(qEventId).select("_id name").lean();
+    } else {
+      activeEvent = await Event.findOne({
+        startsAt: { $lte: new Date() },
+        endsAt: { $gte: new Date() },
+      }).select("_id name").lean();
+    }
 
     if (!activeEvent) {
       return NextResponse.json({

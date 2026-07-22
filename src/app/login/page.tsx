@@ -40,13 +40,18 @@ export default function LoginPage() {
 
       setMsg("Login successful");
 
-      // ✅ if middleware redirected here, it sets ?next=/event (or other page)
       const next = new URLSearchParams(window.location.search).get("next");
-      window.location.href = next || "/";
 
-      setTimeout(() => {
-        window.location.href = next || "/"; // login -> home by default
-      }, 500);
+      try {
+        const regRes = await fetch("/api/events/register", { cache: "no-store" });
+        const regData = await regRes.json();
+        if (regData.registered) {
+          window.location.href = "/profile/event";
+          return;
+        }
+      } catch {}
+
+      window.location.href = next || "/";
     } catch {
       setErr("Network error. Please try again.");
     } finally {

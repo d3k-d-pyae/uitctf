@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-export function useRequireTeam() {
+export function useRequireTeam(eventId?: string) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/teams/me", { cache: "no-store" });
+        const qs = eventId ? `?eventId=${eventId}` : "";
+        const res = await fetch(`/api/teams/me${qs}`, { cache: "no-store" });
 
         if (res.status === 401) {
           window.location.href = "/login";
@@ -23,7 +24,7 @@ export function useRequireTeam() {
         }
 
         if (!data?.hasTeam) {
-          window.location.href = "/team";
+          window.location.href = "/event";
           return;
         }
       } catch {

@@ -21,16 +21,20 @@ export async function GET(
   await connectMongo();
 
   const team = await Team.findById(teamId)
-    .select("_id name leaderId members")
+    .select("_id name leaderId members eventId")
     .populate("members", "username")
     .lean();
   if (!team) return NextResponse.json({ error: "Team not found" }, { status: 404 });
 
-  const now = new Date();
-  const activeEvent = await Event.findOne({
-    startsAt: { $lte: now },
-    endsAt: { $gte: now },
-  }).select("_id");
+  const url = new URL(_req.url);
+  const qEventId = url.searchParams.get("eventId") || "";
+
+  let activeEvent;
+  if (qEventId) {
+    activeEvent = await Event.findById(qEventId).select("_id").lean();
+  } else {
+    activeEvent = await Event.findById(team.eventId).select("_id").lean();
+  }
 
   let totalPoints = 0;
   let totalSolves = 0;
@@ -107,6 +111,7 @@ export async function GET(
     team: {
       id: team._id.toString(),
       name: team.name,
+      eventId: team.eventId?.toString() || activeEvent?._id?.toString() || "",
       ownerId: team.leaderId?.toString() || null,
       points: totalPoints,
       solves: totalSolves,

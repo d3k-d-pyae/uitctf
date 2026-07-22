@@ -173,26 +173,14 @@ export default function PracticePage() {
       <Navbar/>
 
       <section className="mx-auto max-w-6xl px-6 py-10">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-4xl font-bold">
-              <span className="text-white">Practice </span>
-              <span className="text-[#077c8a]">Challenges</span>
-            </h1>
-            <p className="mt-2 text-white/60">
-              Ended event challenges appear here for practice. Solves do <span className="text-white">not</span> give score.
-            </p>
-          </div>
-
-          <div className="flex w-full max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
-            <span className="text-white/40">🔍</span>
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search challenges..."
-              className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/35"
-            />
-          </div>
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold">
+            <span className="text-white">Practice </span>
+            <span className="text-[#077c8a]">Challenges</span>
+          </h1>
+          <p className="mt-2 text-white/60">
+            Ended event challenges appear here for practice. Solves do <span className="text-white">not</span> give score.
+          </p>
         </div>
 
         {/* Filters */}
@@ -223,9 +211,9 @@ export default function PracticePage() {
             </button>
           </div>
 
-          <div className="w-full md:w-[320px]">
+          <div className="w-full max-w-sm md:w-[320px]">
             <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-              <span className="text-white/40">🔎</span>
+              <span className="text-white/40">🔍</span>
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}

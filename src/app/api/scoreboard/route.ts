@@ -1,24 +1,31 @@
 export const runtime = "nodejs";
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import { Solve } from "@/models/Solve";
 import { Event } from "@/models/Event";
 import { Team } from "@/models/Team";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   await connectMongo();
 
-  const now = new Date();
+  const qEventId = req.nextUrl.searchParams.get("eventId");
 
-  // ✅ active event (running now)
-  const activeEvent = await Event.findOne({
-    startsAt: { $lte: now },
-    endsAt: { $gte: now },
-  })
-    .sort({ startsAt: -1 })
-    .select("_id name startsAt endsAt")
-    .lean();
+  let activeEvent;
+  if (qEventId) {
+    activeEvent = await Event.findById(qEventId)
+      .select("_id name startsAt endsAt")
+      .lean();
+  } else {
+    const now = new Date();
+    activeEvent = await Event.findOne({
+      startsAt: { $lte: now },
+      endsAt: { $gte: now },
+    })
+      .sort({ startsAt: -1 })
+      .select("_id name startsAt endsAt")
+      .lean();
+  }
 
   if (!activeEvent) {
     return NextResponse.json({
