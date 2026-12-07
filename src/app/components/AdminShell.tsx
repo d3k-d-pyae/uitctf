@@ -30,7 +30,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               </div>
               <div className="leading-tight">
                 <div className="text-sm font-extrabold tracking-wide text-white">
-                  UITCTF
+                  CyberArena
                 </div>
                 <div className="text-xs text-white/50">Admin Panel</div>
               </div>

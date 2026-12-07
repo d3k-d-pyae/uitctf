@@ -140,8 +140,8 @@ export default function ProfilePage() {
               <FaFlag className="h-5 w-5 text-[#077c8a]" />
             </span>
             <span className="text-lg font-bold tracking-tight">
-              <span className="text-[#077c8a]">UIT</span>
-              <span className="text-white">CTF</span>
+              <span className="text-[#077c8a]">Cyber</span>
+              <span className="text-white">Arena</span>
             </span>
           </Link>
 

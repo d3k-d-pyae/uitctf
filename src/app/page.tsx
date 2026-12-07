@@ -3,8 +3,6 @@ import Features from "./components/Features";
 import Footer from "./components/Footer";
 import ShieldLogo from "./components/ShieldLogo";
 import WelcomeConsole from "./components/WelcomeConsole";
-import AboutSection from "./components/About";
-import Contact from "./components/Contact";
 
 
 export default function HomePage() {
@@ -87,12 +85,6 @@ export default function HomePage() {
 
       {/* Platform Features */}
       <Features />
-
-      {/* Our Team */}
-      <AboutSection />
-
-      {/* Contact Us */}
-      <Contact />
 
       <Footer />
     </main>

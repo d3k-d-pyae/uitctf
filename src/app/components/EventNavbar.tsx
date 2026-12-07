@@ -96,8 +96,8 @@ function EventNavbarContent() {
             <FlagIcon className="h-6 w-6 text-[#077c8a]" />
           </span>
           <span className="text-xl font-semibold tracking-tight">
-            <span className="text-[#077c8a]">UIT</span>
-            <span className="text-white/90">CTF</span>
+            <span className="text-[#077c8a]">Cyber</span>
+            <span className="text-white/90">Arena</span>
           </span>
         </Link>
 
