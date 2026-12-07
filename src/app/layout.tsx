@@ -3,7 +3,7 @@ import "./globals.css";
 import BackgroundMusic from "./components/BackgroundMusic";
 
 export const metadata: Metadata = {
-  title: "UIT CTF Platform",
+  title: "CyverArena",
   description: "UIT CTF Platform UI",
 };
 
