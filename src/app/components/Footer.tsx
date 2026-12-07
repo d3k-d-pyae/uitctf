@@ -64,7 +64,7 @@ Your UIT gateway to hands-on cybersecurity
         </div>
 
         <div className="mt-12 border-t border-white/10 pt-8 flex flex-col items-center justify-center text-sm text-white/40">
-          <p>© {currentYear} UIT CTF Platform. All rights reserved.</p>
+          <p>© {currentYear} CyberArena CTF Platform. All rights reserved.</p>
         </div>
       </div>
     </footer>
