@@ -12,11 +12,12 @@ const CATEGORIES = new Set([
   "Web Exploitation",
   "Cryptography",
   "Forensics",
-  "Pwn",
   "Reverse Engineering",
-  //"OSINT",
+  "Pwn",
+  "OSINT",
   "Misc",
-  //"Steganography",
+  "Steganography",
+  "Mobile",
 ]);
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
