@@ -8,7 +8,8 @@ export type ChallengeCategory =
   | "Reverse Engineering"
   | "OSINT"
   | "Misc"
-  | "Steganography";
+  | "Steganography"
+  | "Mobile";
 
 export type ChallengeFile = {
   fileId: string;
