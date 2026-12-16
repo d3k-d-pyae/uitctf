@@ -35,8 +35,11 @@ const CATS = [
   "Web Exploitation",
   "Cryptography",
   "Forensics",
-  "Pwn",
   "Reverse Engineering",
+  "Pwn",
+  "OSINT",
+  "Steganography",
+  "Mobile",
 ];
 
 function fmtKB(n?: number) {
