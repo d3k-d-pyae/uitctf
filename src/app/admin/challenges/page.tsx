@@ -23,11 +23,12 @@ const CATEGORIES = [
   "Web Exploitation",
   "Cryptography",
   "Forensics",
-  "Pwn",
   "Reverse Engineering",
-  //"OSINT",
+  "Pwn",
+  "OSINT",
   "Misc",
-  //"Steganography",
+  "Steganography",
+  "Mobile",
 ] as const;
 
 function fmtLocal(iso?: string) {
